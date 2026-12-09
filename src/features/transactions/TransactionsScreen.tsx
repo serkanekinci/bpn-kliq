@@ -1,56 +1,160 @@
-import { useCallback, useMemo, useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
-import { SvgXml } from 'react-native-svg';
-import { Screen } from '../../components/Screen';
-import { AsyncState } from '../../components/AsyncState';
-import { Icon } from '../../components/Icon';
-import { Button } from '../../components/Button';
-import { View, Text, ScrollView, Pressable, Input, Modal } from '../../components/ui';
-import { illustrations } from '../../assets/illustrations';
-import { familyService } from '../../services/familyService';
-import { useResource } from '../../hooks/useResource';
-import { theme } from '../../theme';
-import { styles } from './TransactionsScreen.styles';
-const filters = [{ key: 'ALL', label: 'Tümü' }, { key: 'EXPENSE', label: 'Harcamalar' }, { key: 'INCOME', label: 'Gelen Transferler' }, { key: 'PENDING_APPROVAL', label: 'Onay Bekleyenler' }];
+import {useCallback, useMemo, useState} from 'react';
+import {router, useLocalSearchParams} from 'expo-router';
+import {SvgXml} from 'react-native-svg';
+import {Screen} from '../../components/Screen';
+import {DateSelectField} from '../../components/DateSelectField';
+import {AsyncState} from '../../components/AsyncState';
+import {Icon} from '../../components/Icon';
+import {Button} from '../../components/Button';
+import {Modal, Pressable, ScrollView, Text, View} from '../../components/ui';
+import {illustrations} from '../../assets/illustrations';
+import {transactionIcons} from '../../assets/transactionIcons';
+import {familyService, type Transaction} from '../../services/familyService';
+import {useResource} from '../../hooks/useResource';
+import {theme} from '../../theme';
+import {styles} from './TransactionsScreen.styles';
+
+const filters = [
+    {key: 'ALL', label: 'Tümü'},
+    {key: 'BANK_LOAD', label: 'Bankadan Para Yükleme'},
+    {key: 'CARD_LOAD', label: 'Kredi Kartından Para Yükleme'},
+    {key: 'CREDIT_LOAD', label: 'Kredi ile Para Yükleme'},
+    {key: 'BANK_WITHDRAW', label: 'Bankaya Para Çekme'},
+] as const;
+type FilterKey = typeof filters[number]['key'];
+type AppliedFilters = {filter: FilterKey; filterSelected: boolean; start: string; end: string};
+const transactionKind = (item: Transaction): 'BANK_LOAD' | 'INCOMING' | 'OUTGOING' | 'CARD' => {
+    const details = `${item.title} ${item.category}`.toLocaleLowerCase('tr-TR');
+    if (details.includes('garanti') || details.includes('bankadan') || details.includes('banka')) return 'BANK_LOAD';
+    if (item.type === 'INCOME') return 'INCOMING';
+    if (['POS_CONTACTLESS', 'POS_CHIP', 'E_COMMERCE', 'MOBILE_APP'].includes(item.channel)) return 'CARD';
+    return 'OUTGOING';
+};
+const iconForTransaction = (item: Transaction): keyof typeof transactionIcons => {
+    const kind = transactionKind(item);
+    return kind === 'BANK_LOAD' ? 'garanti' : kind === 'INCOMING' ? 'incoming' : kind === 'CARD' ? 'card' : 'outgoing';
+};
+const labelForTransaction = (item: Transaction) => {
+    const kind = transactionKind(item);
+    return kind === 'BANK_LOAD' ? 'Bankadan para yükleme'
+        : kind === 'INCOMING' ? 'Gelen Para'
+            : kind === 'CARD' ? 'Kartla harcama' : 'Giden para';
+};
+const filterMatches = (item: Transaction, filter: FilterKey) => {
+    const kind = transactionKind(item);
+    if (filter === 'ALL') return true;
+    if (filter === 'BANK_LOAD') return kind === 'BANK_LOAD';
+    if (filter === 'CARD_LOAD') return kind === 'CARD';
+    if (filter === 'CREDIT_LOAD') return kind === 'INCOMING';
+    return item.channel === 'ATM_QR';
+};
+const transactionDate = (value: string) => {
+    const date = new Date(value);
+    return `${String(date.getDate()).padStart(2, '0')}.${String(date.getMonth() + 1).padStart(2, '0')}.${date.getFullYear()} - ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+};
 export default function TransactionsScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, loading, error, retry } = useResource(useCallback(() => familyService.transactions(id), [id]));
-  const [filter, setFilter] = useState('ALL');
-  const [query, setQuery] = useState('');
-  const [start, setStart] = useState('');
-  const [end, setEnd] = useState('');
-  const [dateError, setDateError] = useState('');
-  const [range, setRange] = useState({ start: '', end: '' });
-  const [sheet, setSheet] = useState(false);
-  const apply = () => {
-    const valid = (date: string) => !date || (/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date);
-    if (!valid(start) || !valid(end) || (start && end && start > end)) { setDateError('Tarihleri YYYY-AA-GG biçiminde ve doğru sırada girin.'); return; }
-    setDateError(''); setRange({ start, end });
-  };
-  const visible = useMemo(() => data?.filter(item =>
-    (filter === 'ALL' || item.type === filter || item.status === filter) &&
-    item.title.toLocaleLowerCase('tr').includes(query.toLocaleLowerCase('tr')) &&
-    (!range.start || item.date.slice(0, 10) >= range.start) &&
-    (!range.end || item.date.slice(0, 10) <= range.end)
-  ) ?? [], [data, filter, query, range]);
-  return <Screen title="Hesap Hareketlerim">
-    {loading || error ? <AsyncState error={error} retry={retry} /> : <ScrollView contentContainerStyle={styles.content}>
-      <View style={styles.filters}>
-        <Input placeholder="İşlem ara" accessibilityLabel="İşlem ara" value={query} onChangeText={setQuery} />
-        <Pressable style={styles.select} onPress={() => setSheet(true)}><Text size={13}>{filters.find(item => item.key === filter)?.label}</Text><Icon name="down" size={16} /></Pressable>
-        <View style={styles.dates}><Input style={styles.date} placeholder="Başlangıç tarihi" accessibilityLabel="Başlangıç tarihi YYYY-AA-GG" value={start} onChangeText={setStart} maxLength={10} /><Input style={styles.date} placeholder="Bitiş tarihi" accessibilityLabel="Bitiş tarihi YYYY-AA-GG" value={end} onChangeText={setEnd} maxLength={10} /></View>
-        <Text size={10} color={theme.colors.muted}>Tarih biçimi: YYYY-AA-GG</Text>
-        {!!dateError && <Text style={styles.error}>{dateError}</Text>}
-        <Button label="Listele" onPress={apply} />
-      </View>
-      {visible.length ? visible.map(item => <Pressable key={item.id} style={styles.row} onPress={() => router.push({ pathname: '/family/[id]/transaction/[transactionId]', params: { id, transactionId: item.id } })}>
-        <View style={styles.icon}><Icon name={item.amount < 0 ? 'up' : 'down'} /></View>
-        <View style={styles.copy}><Text size={10} color={theme.colors.muted}>{item.category}</Text><Text size={12} weight="semibold" numberOfLines={2}>{item.title}</Text>{item.requiresParentAction && <Text size={9} color={theme.colors.violet}>Onay bekliyor</Text>}</View>
-        <View style={styles.amount}><Text size={9} color={theme.colors.muted}>{item.formattedDate}</Text><Text size={12} color={item.amount < 0 ? theme.colors.danger : theme.colors.ink}>{item.formattedAmount}</Text></View>
-      </Pressable>) : <View style={styles.empty}><SvgXml xml={illustrations.empty} width={187} height={128} /><Text weight="bold">İşlem Bulunamadı</Text><Text size={12} style={styles.center} color={theme.colors.muted}>Seçilen tarih ve işlem türüne ait işlem bulunmuyor.</Text></View>}
-    </ScrollView>}
-    <Modal visible={sheet} onRequestClose={() => setSheet(false)} animationType="slide"><Pressable style={styles.scrim} onPress={() => setSheet(false)}><View style={styles.sheet}>
-      <Text weight="bold">İşlem Türü</Text>{filters.map(item => <Pressable key={item.key} style={[styles.option, filter === item.key && styles.selected]} onPress={() => { setFilter(item.key); setSheet(false); }}><Text>{item.label}</Text></Pressable>)}
-    </View></Pressable></Modal>
-  </Screen>;
+    const {id} = useLocalSearchParams<{ id: string }>();
+    const {data, loading, error, retry} = useResource(useCallback(() => familyService.transactions(id), [id]));
+    const [filter, setFilter] = useState<FilterKey>('ALL');
+    const [draftFilter, setDraftFilter] = useState<FilterKey>('ALL');
+    const [filterSelected, setFilterSelected] = useState(false);
+    const [start, setStart] = useState('');
+    const [end, setEnd] = useState('');
+    const [applied, setApplied] = useState<AppliedFilters>({filter: 'ALL', filterSelected: false, start: '', end: ''});
+    const [sheet, setSheet] = useState(false);
+    const [dateError, setDateError] = useState('');
+    const changed = filter !== applied.filter || filterSelected !== applied.filterSelected || start !== applied.start || end !== applied.end;
+    const visible = useMemo(() => data?.filter(item =>
+        filterMatches(item, applied.filter) &&
+        (!applied.start || item.date.slice(0, 10) >= applied.start) &&
+        (!applied.end || item.date.slice(0, 10) <= applied.end)
+    ) ?? [], [data, applied]);
+    const openFilter = () => {
+        setDraftFilter(filter);
+        setSheet(true);
+    };
+    const chooseFilter = () => {
+        setFilter(draftFilter);
+        setFilterSelected(true);
+        setSheet(false);
+    };
+    const apply = () => {
+        if (start && end && start > end) {
+            setDateError('Başlangıç tarihi bitiş tarihinden sonra olamaz.');
+            return;
+        }
+        setDateError('');
+        setApplied({filter, filterSelected, start, end});
+    };
+    return <Screen title="Hesap Hareketlerim" footer={(changed || visible.length === 0) ?
+        <Button label="Listele" disabled={!changed || !!dateError} onPress={apply}/> : undefined}>
+        {loading || error ? <AsyncState error={error} retry={retry}/> :
+            <ScrollView contentContainerStyle={styles.content}>
+                <View style={styles.filters}>
+                    <Pressable accessibilityLabel="İşlem tipi seç" style={[styles.select, filterSelected && styles.selectFilled]} onPress={openFilter}>
+                        {filterSelected && <Text pointerEvents="none" style={styles.selectLabel}>İşlem Tipi</Text>}
+                        <Text size={filterSelected ? 16 : 15}
+                        color={filterSelected ? theme.colors.ink : theme.colors.subtle}>{filterSelected ? filters.find(item => item.key === filter)?.label : 'İşlem Tipi'}</Text><Icon
+                        name="chevronDown" size={18} color={filterSelected ? theme.colors.ink : theme.colors.subtle}/></Pressable>
+                    <View style={styles.dates}>
+                        <DateSelectField label="Başlangıç Tarihi" value={start} onChange={setStart}
+                                         maximumDate={end ? new Date(`${end}T00:00:00`) : new Date()}/>
+                        <DateSelectField label="Bitiş Tarihi" value={end} onChange={setEnd}
+                                         minimumDate={start ? new Date(`${start}T00:00:00`) : undefined} maximumDate={new Date()}/>
+                    </View>
+                    {!!dateError && <Text style={styles.error}>{dateError}</Text>}
+                </View>
+                {visible.length ? visible.map(item => <Pressable key={item.id} style={styles.row}
+                                                                 onPress={() => router.push({
+                                                                     pathname: '/family/[id]/transaction/[transactionId]',
+                                                                     params: {id, transactionId: item.id}
+                                                                 })}>
+                        <View style={styles.icon}><SvgXml xml={transactionIcons[iconForTransaction(item)]} width={48} height={48}/></View>
+                        <View style={styles.copy}><Text size={13}
+                                                        color={theme.colors.muted}>{labelForTransaction(item)}</Text><Text
+                            size={15} weight="medium" numberOfLines={1}>{item.title}</Text></View>
+                        <View style={styles.amount}><Text size={10}
+                                                          color={theme.colors.muted}>{transactionDate(item.date)}</Text><Text
+                            size={14} weight="medium"
+                            color={item.amount < 0 ? theme.colors.danger : theme.colors.ink}>{item.formattedAmount}</Text></View>
+                    </Pressable>) :
+                    <View style={styles.empty}><SvgXml xml={illustrations.empty} width={187} height={128}/>
+                        <Text weight="bold" size={16}>İşlem Bulunamadı</Text>
+                        <Text size={12} style={styles.center} color={theme.colors.muted}>
+                            Seçilen tarih aralığında işlem bulunmuyor.
+                        </Text>
+                    </View>}
+            </ScrollView>}
+        <Modal visible={sheet} onRequestClose={() => setSheet(false)} animationType="slide">
+            <View style={styles.pickerRoot}>
+                <Pressable accessibilityLabel="İşlem tipi seçiciyi kapat" style={styles.pickerBackdrop} onPress={() => setSheet(false)}/>
+                <View style={styles.pickerPanel}>
+                    <Pressable accessibilityRole="button" style={styles.pickerDone} onPress={chooseFilter}>
+                        <Text size={16} weight="bold">Tamam</Text>
+                    </Pressable>
+                    <View style={styles.wheelWrap}>
+                        <ScrollView
+                            key={draftFilter}
+                            contentOffset={{x: 0, y: Math.max(0, filters.findIndex(item => item.key === draftFilter)) * 42}}
+                            contentContainerStyle={styles.wheelContent}
+                            snapToInterval={42}
+                            decelerationRate="fast"
+                            showsVerticalScrollIndicator={false}
+                            onMomentumScrollEnd={event => {
+                                const index = Math.min(filters.length - 1, Math.max(0, Math.round(event.nativeEvent.contentOffset.y / 42)));
+                                setDraftFilter(filters[index]?.key ?? 'ALL');
+                            }}>
+                            {filters.map((item, index) => <Pressable key={item.key} style={styles.wheelItem}
+                                onPress={() => { setDraftFilter(item.key); }}>
+                                <Text size={index === filters.findIndex(option => option.key === draftFilter) ? 20 : 14}
+                                    weight={index === filters.findIndex(option => option.key === draftFilter) ? 'bold' : 'regular'}
+                                    color={index === filters.findIndex(option => option.key === draftFilter) ? theme.colors.ink : '#929AA9'}>{item.label}</Text>
+                            </Pressable>)}
+                        </ScrollView>
+                        <View pointerEvents="none" style={styles.wheelSelection}/>
+                    </View>
+                </View>
+            </View>
+        </Modal>
+    </Screen>;
 }

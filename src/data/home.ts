@@ -6,7 +6,7 @@ export const home = {
     { id: 'permissions', category: 'Güvenli Alışveriş', title: 'Kontrol Her Zaman Sende', description: 'Kart limitlerini ve işlem yetkilerini ihtiyacına göre düzenle.', colors: ['#22BEB2', '#5A9CF0', '#926AF5'] },
   ],
   transactions: [
-    { id: 'home-1', title: 'Starbucks Coffee', subtitle: 'Giden para', date: '16.03.2025 - 12:07', amount: '-90,00 TL', expense: true },
-    { id: 'home-2', title: 'Garanti BBVA', subtitle: 'Bankadan para yükleme', date: '12.03.2025 - 11:40', amount: '+2.400,00 TL', expense: false },
+    { id: 'home-1', title: 'Starbucks Coffee', subtitle: 'Giden para', date: '16.03.2025 - 12:07', amount: '-90,00 TL', expense: true, icon: 'outgoing' as const },
+    { id: 'home-2', title: 'Garanti BBVA', subtitle: 'Bankadan para yükleme', date: '12.03.2025 - 11:40', amount: '+2.400,00 TL', expense: false, icon: 'garanti' as const },
   ],
 };

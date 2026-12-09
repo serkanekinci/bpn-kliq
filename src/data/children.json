@@ -23,15 +23,16 @@
         "balance": 4250.75,
         "formattedBalance": "4.250,75 TL",
         "availableBalance": 4100.75,
-        "blockedAmount": 150.00,
+        "blockedAmount": 150.0,
         "card": {
           "cardId": "crd_5501",
           "maskedCardNumber": "5400 **** **** 3819",
           "cardType": "PREPAID_YOUTH",
           "cardStatus": "ACTIVE",
-          "dailyLimit": 1500.00
+          "dailyLimit": 1500.0
         }
-      }
+      },
+      "identityNumber": "10000000146"
     },
     {
       "id": "chd_102",
@@ -47,18 +48,19 @@
         "iban": "TR810006200104200009920144",
         "branchName": "Kadıköy Şubesi",
         "currency": "TRY",
-        "balance": 0.00,
+        "balance": 0.0,
         "formattedBalance": "0,00 TL",
-        "availableBalance": 0.00,
-        "blockedAmount": 0.00,
+        "availableBalance": 0.0,
+        "blockedAmount": 0.0,
         "card": {
           "cardId": "crd_5502",
           "maskedCardNumber": "5400 **** **** 9012",
           "cardType": "PREPAID_YOUTH",
           "cardStatus": "ACTIVE",
-          "dailyLimit": 500.00
+          "dailyLimit": 500.0
         }
-      }
+      },
+      "identityNumber": "22222222220"
     }
   ],
   "availableToAddChildren": [
@@ -76,7 +78,8 @@
         "message": "Kerem Yılmaz başarıyla aile hesabınıza tanımlanmıştır. Artık hesap hareketlerini ve izinlerini yönetebilirsiniz.",
         "primaryButtonText": "Çocuklarıma Git",
         "secondaryButtonText": "İzinleri Düzenle"
-      }
+      },
+      "identityNumber": "11111111110"
     },
     {
       "id": "chd_104",
@@ -93,7 +96,8 @@
         "message": "Elif Su Yılmaz için şubeden alınmış aktif bir veli muvafakatnamesi bulunamadı. Lütfen en yakın şubemize başvurunuz.",
         "primaryButtonText": "Tekrar Dene",
         "secondaryButtonText": "Vazgeç"
-      }
+      },
+      "identityNumber": "33333333330"
     },
     {
       "id": "chd_105",
@@ -109,7 +113,8 @@
         "title": "Yaş Sınırı Nedeniyle Eklenemedi",
         "message": "18 yaşını doldurmuş bireyler çocuk hesabı kapsamına dahil edilememektedir.",
         "primaryButtonText": "Anladım"
-      }
+      },
+      "identityNumber": "44444444440"
     }
   ]
 }
