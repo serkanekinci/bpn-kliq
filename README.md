@@ -39,7 +39,8 @@ seçimi ve ülkeye göre telefon numarası uzunluğu/biçim doğrulaması da des
 **Çözüm:** Buton aktif hale getirildi. Kullanıcıya işlem öncesi onay gösteriliyor; onaylandığında ilgili çocuk uygulama
 oturumu boyunca mock aile listesinden kaldırılıyor. Başarılı sonuç ekranında “Ana Sayfa’ya Dön” ve “Kliq Ailem’e Git”
 seçenekleri sunuluyor. Kliq Ailem’e dönüldüğünde kalan üyeler listeleniyor; son çocuk da kaldırılmışsa test amaçlı bir
-geçiş butonuna gerek kalmadan çocuksuz görünüm kendiliğinden açılıyor. Mock liste uygulama yeniden başlatıldığında
+geçiş butonuna gerek kalmadan çocuksuz görünüm kendiliğinden açılıyor. Kapatılan üye, aynı oturumda TCKN’siyle yeniden
+davet edilebilmesi için `availableToAddChildren` mock listesine ekleniyor. Mock liste uygulama yeniden başlatıldığında
 başlangıç verisine döner.
 
 ### 4. Hesap hareketleri filtre ekranı

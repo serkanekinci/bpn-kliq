@@ -68,6 +68,33 @@ function requireChild(id: string) {
     return child;
 }
 
+function addClosedMemberToCandidates(member: FamilyMember) {
+    if (
+        !member.identityNumber ||
+        candidateData.some((candidate) => candidate.identityNumber === member.identityNumber)
+    ) {
+        return;
+    }
+
+    candidateData.push({
+        id: member.id,
+        fullName: member.fullName,
+        maskedIdentityNumber: member.maskedIdentityNumber,
+        birthDate: member.birthDate,
+        age: member.age,
+        avatarUrl: member.avatarUrl ?? '',
+        verificationScenario: 'SUCCESS',
+        expectedModal: {
+            type: 'SUCCESS',
+            title: 'Çocuk Ekleme İşlemi Başarılı',
+            message: `${member.fullName} başarıyla aile hesabınıza tanımlanmıştır. Artık hesap hareketlerini ve izinlerini yönetebilirsiniz.`,
+            primaryButtonText: 'Çocuklarıma Git',
+            secondaryButtonText: 'İzinleri Düzenle',
+        },
+        identityNumber: member.identityNumber,
+    } as Candidate);
+}
+
 export const familyService = {
     async listChildren() {
         await delay();
@@ -82,6 +109,7 @@ export const familyService = {
         const childIndex = activeChildren().findIndex((item) => item.id === childId);
         if (childIndex < 0) throw new Error('Çocuk hesabı bulunamadı.');
         const [removedChild] = activeChildren().splice(childIndex, 1);
+        addClosedMemberToCandidates(removedChild);
         savedPermissions.delete(childId);
         sentReminders.delete(childId);
         return clone(removedChild);
