@@ -1,12 +1,15 @@
-import {ScrollView as NativeScrollView} from 'react-native';
-import type {ComponentProps} from 'react';
+import {ScrollView as NativeScrollView, type ScrollViewInstance} from 'react-native';
+import {type ComponentProps, forwardRef} from 'react';
 
-export function ScrollView(props: ComponentProps<typeof NativeScrollView>) {
-    return (
-        <NativeScrollView
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            {...props}
-        />
-    );
-}
+export const ScrollView = forwardRef<ScrollViewInstance, ComponentProps<typeof NativeScrollView>>(
+    function ScrollView(props, ref) {
+        return (
+            <NativeScrollView
+                ref={ref}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                {...props}
+            />
+        );
+    },
+);

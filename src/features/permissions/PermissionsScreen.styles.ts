@@ -2,7 +2,7 @@ import {StyleSheet} from 'react-native';
 import {theme} from '../../theme';
 
 export const styles = StyleSheet.create({
-    content: {paddingHorizontal: 20, paddingTop: 14, paddingBottom: 24, gap: 20},
+    content: {paddingHorizontal: 20, paddingTop: 14, paddingBottom: 24, gap: 16},
     tabs: {
         flexDirection: 'row',
         gap: 3,
@@ -12,40 +12,35 @@ export const styles = StyleSheet.create({
     },
     tab: {
         flex: 1,
-        minHeight: 34,
+        minHeight: 36,
         alignItems: 'center',
         justifyContent: 'center',
         borderRadius: 10,
         paddingHorizontal: 4,
     },
     selectedTab: {backgroundColor: theme.colors.white},
-    section: {gap: 12},
-    sectionHeading: {paddingTop: 3},
-    walletGroup: {
-        backgroundColor: theme.colors.white,
-        borderRadius: 14,
-        paddingHorizontal: 13,
-        paddingVertical: 9,
-        gap: 4,
-    },
-    walletSetting: {gap: 0, paddingBottom: 10},
+    section: {gap: 8},
+    jsonSection: {gap: 8},
     settingCard: {
         borderRadius: 14,
         backgroundColor: theme.colors.white,
         paddingHorizontal: 13,
-        paddingVertical: 9,
-        gap: 8,
+        paddingVertical: 8,
     },
+    walletSetting: {paddingBottom: 8},
     permissionRow: {
-        minHeight: 42,
+        minHeight: 48,
+        paddingVertical: 8,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 10,
+        borderBottomWidth: 1,
+        borderBottomColor: theme.colors.divider,
     },
-    permissionLabel: {flex: 1, lineHeight: 17},
-    limitField: {gap: 0, paddingBottom: 6},
-    limitSection: {gap: 5},
+    permissionRowLast: {borderBottomWidth: 0},
+    permissionCopy: {flex: 1, gap: 4},
+    switch: {transform: [{scaleX: 0.76}, {scaleY: 0.76}]},
     cardSummary: {
         borderRadius: 16,
         paddingHorizontal: 12,
@@ -54,9 +49,7 @@ export const styles = StyleSheet.create({
         justifyContent: 'center',
         backgroundColor: theme.colors.white,
     },
-    physicalCard: {backgroundColor: theme.colors.white},
-    virtualCard: {backgroundColor: theme.colors.white},
-    inactiveCard: {backgroundColor: theme.colors.white},
+    inactiveCard: {opacity: 0.58},
     cardSummaryRow: {flexDirection: 'row', alignItems: 'center', gap: 8},
     cardMark: {
         width: 28,
@@ -67,7 +60,7 @@ export const styles = StyleSheet.create({
         paddingVertical: 4,
     },
     physicalMark: {backgroundColor: theme.colors.primary},
-    virtualMark: {backgroundColor: theme.colors.virtualCard},
+    virtualMark: {backgroundColor: '#6BA0D9'},
     cardChip: {width: 5, height: 7, borderRadius: 2, backgroundColor: theme.colors.cardChip},
     cardBrandDots: {
         width: 19,
@@ -90,12 +83,6 @@ export const styles = StyleSheet.create({
         backgroundColor: theme.colors.cardBrandYellow,
         opacity: 0.95,
     },
-    virtualCardMarkLine: {
-        width: 13,
-        height: 2,
-        borderRadius: 1,
-        backgroundColor: theme.colors.virtualCardLine,
-    },
     cardCopy: {flex: 1, gap: 4, minWidth: 0},
     cardMeta: {alignItems: 'flex-end', justifyContent: 'center', gap: 3},
     statusBadge: {
@@ -109,5 +96,4 @@ export const styles = StyleSheet.create({
     inactiveBadge: {backgroundColor: theme.colors.inactiveBadge},
     error: {color: theme.colors.danger, lineHeight: 17},
     saveButton: {minHeight: 52, borderRadius: 12},
-    switch: {transform: [{scaleX: 0.74}, {scaleY: 0.74}]},
 });

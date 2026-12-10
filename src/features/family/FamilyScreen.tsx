@@ -78,7 +78,7 @@ export default function FamilyScreen() {
                     <Button
                         label={t('family.add')}
                         disabled={loading || (data?.length ?? 0) >= parent.maxAllowedChildren}
-                        onPress={() => router.push('/family/add')}
+                        onPress={() => router.push('/family/onboarding')}
                     />
                 </>
             }

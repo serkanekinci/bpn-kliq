@@ -13,6 +13,8 @@ import {t} from '../../locales';
 type InviteResult = {
     kind: 'SUCCESS' | 'DUPLICATE' | 'NOT_FOUND' | 'REJECTED';
     candidate?: Candidate;
+    modal?: Candidate['expectedModal'];
+    member?: { id: string };
 };
 export default function AddChildScreen() {
     const [country, setCountry] = useState<PhoneCountry>(PHONE_COUNTRIES[0]);
@@ -51,26 +53,30 @@ export default function AddChildScreen() {
     const success = result?.kind === 'SUCCESS';
     const candidate = result?.candidate;
     const ageLimit = candidate?.verificationScenario === 'ERROR_AGE_LIMIT';
-    const title = success
-        ? t('family.addSuccessTitle')
-        : duplicate
-            ? t('family.addDuplicateTitle')
-            : result?.kind === 'NOT_FOUND'
-                ? t('family.verifyTitle')
-                : candidate
-                    ? t(ageLimit ? 'family.ageLimitTitle' : 'family.contractErrorTitle')
-                    : '';
-    const message = success
-        ? t('family.addSuccessMessage')
-        : duplicate
-            ? t('family.addDuplicateMessage')
-            : result?.kind === 'NOT_FOUND'
-                ? t('family.verifyMessage')
-                : candidate
-                    ? t(ageLimit ? 'family.ageLimitMessage' : 'family.contractErrorMessage', {
-                        childName: candidate.fullName,
-                    })
-                    : '';
+    const title =
+        result?.modal?.title ??
+        (success
+            ? t('family.addSuccessTitle')
+            : duplicate
+                ? t('family.addDuplicateTitle')
+                : result?.kind === 'NOT_FOUND'
+                    ? t('family.verifyTitle')
+                    : candidate
+                        ? t(ageLimit ? 'family.ageLimitTitle' : 'family.contractErrorTitle')
+                        : '');
+    const message =
+        result?.modal?.message ??
+        (success
+            ? t('family.addSuccessMessage')
+            : duplicate
+                ? t('family.addDuplicateMessage')
+                : result?.kind === 'NOT_FOUND'
+                    ? t('family.verifyMessage')
+                    : candidate
+                        ? t(ageLimit ? 'family.ageLimitMessage' : 'family.contractErrorMessage', {
+                            childName: candidate.fullName,
+                        })
+                        : '');
     const retry = () => setResult(undefined);
     return (
         <Screen
@@ -134,7 +140,8 @@ export default function AddChildScreen() {
                 message={message}
                 status={success ? 'success' : 'warning'}
                 primaryLabel={
-                    success
+                    result?.modal?.primaryButtonText ??
+                    (success
                         ? t('family.goToFamily')
                         : duplicate
                             ? t('common.done')
@@ -142,19 +149,29 @@ export default function AddChildScreen() {
                                 ? t('family.understood')
                                 : candidate
                                     ? t('common.retry')
-                                    : t('common.done')
+                                    : t('common.done'))
                 }
                 onPrimary={() => {
                     setResult(undefined);
                     if (success || duplicate) router.replace('/family');
                     else if (candidate) retry();
                 }}
-                secondaryLabel={success ? t('family.goHome') : duplicate ? undefined : t('common.cancel')}
+                secondaryLabel={
+                    result?.modal?.secondaryButtonText ??
+                    (success ? undefined : duplicate ? undefined : t('common.cancel'))
+                }
                 onSecondary={
                     success
                         ? () => {
                             setResult(undefined);
-                            router.replace('/');
+                            if (result.member?.id) {
+                                router.push({
+                                    pathname: '/family/[id]/permissions',
+                                    params: {id: result.member.id},
+                                });
+                            } else {
+                                router.replace('/family');
+                            }
                         }
                         : undefined
                 }

@@ -1,28 +1,25 @@
+import permissionsFixture from '../data/permissions.json';
+
+export type PermissionDocument = typeof permissionsFixture.permissionsByChild.chd_101;
+export type PermissionTab = PermissionDocument['tabs'][number];
+export type WalletKey = 'sendMoney' | 'receiveMoney' | 'payments';
+
 export type WalletOperation = {
-  enabled: boolean;
-  limit: string;
+    enabled: boolean;
+    limit: string;
 };
 
-export type CardPermissionSettings = {
-  active: boolean;
-  spendingLimit: string;
-  internetShopping: boolean;
-  internationalUse: boolean;
+export type PermissionSettings = {
+    document: PermissionDocument;
+    wallet: Record<WalletKey, WalletOperation>;
+    physicalCardLimit: string;
+    virtualCard: {
+        active: boolean;
+        spendingLimit: string;
+        internetShopping: boolean;
+        internationalUse: boolean;
+    };
 };
 
-export type PermissionState = {
-  wallet: {
-    sendMoney: WalletOperation;
-    receiveMoney: WalletOperation;
-    payments: WalletOperation;
-  };
-  physicalCard: CardPermissionSettings & {
-    contactless: boolean;
-    cashWithdrawal: boolean;
-  };
-  virtualCard: CardPermissionSettings;
-};
-
-export function clonePermissionState(state: PermissionState): PermissionState {
-  return JSON.parse(JSON.stringify(state)) as PermissionState;
-}
+export const clonePermissionSettings = (value: PermissionSettings): PermissionSettings =>
+    JSON.parse(JSON.stringify(value)) as PermissionSettings;

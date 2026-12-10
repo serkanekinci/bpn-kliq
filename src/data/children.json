@@ -79,7 +79,7 @@
         "primaryButtonText": "Çocuklarıma Git",
         "secondaryButtonText": "İzinleri Düzenle"
       },
-      "identityNumber": "11111111110"
+      "identityNumber": "12345678950"
     },
     {
       "id": "chd_104",
@@ -97,7 +97,7 @@
         "primaryButtonText": "Tekrar Dene",
         "secondaryButtonText": "Vazgeç"
       },
-      "identityNumber": "33333333330"
+      "identityNumber": "12345679018"
     },
     {
       "id": "chd_105",
@@ -114,7 +114,7 @@
         "message": "18 yaşını doldurmuş bireyler çocuk hesabı kapsamına dahil edilememektedir.",
         "primaryButtonText": "Anladım"
       },
-      "identityNumber": "44444444440"
+      "identityNumber": "12345679186"
     }
   ]
 }

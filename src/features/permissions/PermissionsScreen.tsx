@@ -3,43 +3,55 @@ import {useLocalSearchParams} from 'expo-router';
 import {Screen} from '../../components/Screen';
 import {AsyncState} from '../../components/AsyncState';
 import {Button} from '../../components/Button';
+import {Dialog} from '../../components/Dialog';
 import {MoneyInput} from '../../components/MoneyInput';
 import {Snackbar} from '../../components/Snackbar';
-import {Pressable, ScrollView, Switch, Text, View} from '../../components/ui';
 import {familyService} from '../../services/familyService';
 import {useResource} from '../../hooks/useResource';
+import {Pressable, ScrollView, Switch, Text, View} from '../../components/ui';
 import {theme} from '../../theme';
 import {styles} from './PermissionsScreen.styles';
 import {usePermissions} from './usePermissions';
-import type {PermissionState} from '../../types/permissions';
 import {type LocaleKey, t} from '../../locales';
+import type {PermissionTab, WalletKey} from '../../types/permissions';
 
 const tabs = [
     {key: 'wallet', labelKey: 'permissions.walletTab'},
     {key: 'physicalCard', labelKey: 'permissions.physicalTab'},
     {key: 'virtualCard', labelKey: 'permissions.virtualTab'},
 ] as const;
-
-type WalletKey = keyof PermissionState['wallet'];
+type TabKey = (typeof tabs)[number]['key'];
+type PendingConfirmation = { title: string; message: string; permissionId: string; tabId: string };
 
 function PermissionRow({
-                           label,
+                           title,
+                           description,
                            value,
                            onChange,
                            disabled = false,
+                           isLast = false,
                        }: {
-    label: string;
+    title: string;
+    description?: string;
     value: boolean;
     onChange: (value: boolean) => void;
     disabled?: boolean;
+    isLast?: boolean;
 }) {
     return (
-        <View style={styles.permissionRow}>
-            <Text style={styles.permissionLabel} size={13} weight="medium">
-                {label}
-            </Text>
+        <View style={[styles.permissionRow, isLast && styles.permissionRowLast]}>
+            <View style={styles.permissionCopy}>
+                <Text size={13} weight="medium">
+                    {title}
+                </Text>
+                {!!description && (
+                    <Text size={10} color={theme.colors.muted}>
+                        {description}
+                    </Text>
+                )}
+            </View>
             <Switch
-                accessibilityLabel={label}
+                accessibilityLabel={title}
                 value={value}
                 disabled={disabled}
                 onValueChange={onChange}
@@ -53,53 +65,42 @@ function PermissionRow({
 }
 
 function CardSummary({
-                         child,
-                         virtual,
+                         name,
+                         maskedNumber,
+                         balance,
                          active,
+                         virtual = false,
                      }: {
-    child?: Awaited<ReturnType<typeof familyService.child>>;
-    virtual: boolean;
+    name: string;
+    maskedNumber: string;
+    balance: string;
     active: boolean;
+    virtual?: boolean;
 }) {
-    const card = child?.account.card;
-    const displayNumber = virtual
-        ? '••••  ••••  ••••  ••••'
-        : (card?.maskedCardNumber ?? '••••  ••••  ••••  ••••');
-
     return (
-        <View
-            style={[
-                styles.cardSummary,
-                virtual ? styles.virtualCard : styles.physicalCard,
-                !active && styles.inactiveCard,
-            ]}
-        >
+        <View style={[styles.cardSummary, !active && styles.inactiveCard]}>
             <View style={styles.cardSummaryRow}>
                 <View style={[styles.cardMark, virtual ? styles.virtualMark : styles.physicalMark]}>
                     <View style={styles.cardChip}/>
-                    {virtual ? (
-                        <View style={styles.virtualCardMarkLine}/>
-                    ) : (
-                        <View style={styles.cardBrandDots}>
-                            <View style={styles.brandDotRed}/>
-                            <View style={styles.brandDotYellow}/>
-                        </View>
-                    )}
+                    <View style={styles.cardBrandDots}>
+                        <View style={styles.brandDotRed}/>
+                        <View style={styles.brandDotYellow}/>
+                    </View>
                 </View>
                 <View style={styles.cardCopy}>
-                    <Text size={14} weight="bold">
-                        {virtual ? t('permissions.virtualCard') : t('permissions.card')}
+                    <Text size={12} weight="semibold">
+                        {name}
                     </Text>
-                    <Text size={10} color={theme.colors.muted}>
-                        {displayNumber}
+                    <Text size={9} weight="medium" color={theme.colors.muted}>
+                        {maskedNumber}
                     </Text>
                 </View>
                 <View style={styles.cardMeta}>
-                    <Text size={13} weight="bold">
-                        {child?.account.formattedBalance ?? t('permissions.emptyBalance')}
+                    <Text size={12} weight="bold">
+                        {balance}
                     </Text>
                     <View style={[styles.statusBadge, !active && styles.inactiveBadge]}>
-                        <Text size={8} weight="bold" color={active ? theme.colors.white : theme.colors.muted}>
+                        <Text size={8} weight="bold" color={theme.colors.white}>
                             {active ? t('permissions.active') : t('permissions.inactive')}
                         </Text>
                     </View>
@@ -109,137 +110,56 @@ function CardSummary({
     );
 }
 
-function WalletSection({
-                           state,
-                           draft,
-                           disabled,
-                       }: {
+function JsonPermissions({
+                             tab,
+                             state,
+                             disabled,
+                             onRequestEnable,
+                         }: {
+    tab: PermissionTab;
     state: ReturnType<typeof usePermissions>;
-    draft: PermissionState;
     disabled: boolean;
+    onRequestEnable: (tab: PermissionTab, permissionId: string) => void;
 }) {
-    const rows: { key: WalletKey; labelKey: LocaleKey }[] = [
-        {key: 'sendMoney', labelKey: 'permissions.sendMoney'},
-        {key: 'receiveMoney', labelKey: 'permissions.receiveMoney'},
-        {key: 'payments', labelKey: 'permissions.payments'},
-    ];
-
     return (
-        <View style={styles.section}>
+        <View style={styles.jsonSection}>
             <Text size={13} weight="bold">
-                {t('permissions.walletTitle')}
+                {tab.tabId === 'ACCOUNT_PERMISSIONS'
+                    ? t('permissions.walletJsonTitle')
+                    : t('permissions.physicalUsage')}
             </Text>
-            <View style={styles.walletGroup}>
-                {rows.map(({key, labelKey}) => {
-                    const operation = draft.wallet[key];
-                    const label = t(labelKey);
-                    const limitLabel =
-                        key === 'receiveMoney'
-                            ? t('permissions.receiveLimit')
-                            : t(key === 'sendMoney' ? 'permissions.sendLimit' : 'permissions.paymentLimit');
-                    return (
-                        <View key={key} style={styles.walletSetting}>
-                            <PermissionRow
-                                label={label}
-                                value={operation.enabled}
-                                disabled={disabled}
-                                onChange={(enabled) => state.toggleWallet(key, enabled)}
-                            />
-                            {operation.enabled && (
-                                <View style={styles.limitField}>
-                                    <MoneyInput
-                                        accessibilityLabel={t('permissions.limitSuffix', {label})}
-                                        label={limitLabel}
-                                        value={operation.limit}
-                                        editable={!disabled}
-                                        onChangeValue={(value) => state.setWalletLimit(key, value)}
-                                    />
-                                </View>
-                            )}
-                        </View>
-                    );
-                })}
-            </View>
-        </View>
-    );
-}
-
-function CardSection({
-                         state,
-                         draft,
-                         saved,
-                         kind,
-                         child,
-                         disabled,
-                     }: {
-    state: ReturnType<typeof usePermissions>;
-    draft: PermissionState;
-    saved: PermissionState;
-    kind: 'physicalCard' | 'virtualCard';
-    child?: Awaited<ReturnType<typeof familyService.child>>;
-    disabled: boolean;
-}) {
-    const virtual = kind === 'virtualCard';
-    const card = draft[kind];
-    const label = virtual ? t('permissions.virtualTab') : t('permissions.card');
-
-    return (
-        <View style={styles.section}>
-            <CardSummary child={child} virtual={virtual} active={saved[kind].active}/>
-
-            <View style={styles.limitSection}>
-                <Text size={11} weight="semibold">
-                    {t('permissions.spendingLimit', {label})}
-                </Text>
-                <MoneyInput
-                    accessibilityLabel={t('permissions.cardLimitSuffix', {label})}
-                    label={t('permissions.shoppingLimit')}
-                    value={card.spendingLimit}
-                    editable={!disabled && card.active}
-                    onChangeValue={(value) => state.setCardLimit(kind, value)}
-                />
-            </View>
-
-            <View style={styles.sectionHeading}>
-                <Text size={12} weight="bold">
-                    {virtual ? t('permissions.virtualUsage') : t('permissions.physicalUsage')}
-                </Text>
-            </View>
             <View style={styles.settingCard}>
                 <PermissionRow
-                    label={t('permissions.internetShopping')}
-                    value={card.internetShopping}
+                    title={tab.masterToggle.title}
+                    description={tab.masterToggle.description}
+                    value={tab.masterToggle.isEnabled}
                     disabled={disabled}
-                    onChange={(value) => state.toggleCard(kind, 'internetShopping', value)}
+                    isLast={tab.permissions.length === 0}
+                    onChange={(value) => {
+                        if (!value) state.setToggle(tab.tabId, tab.masterToggle.id, false);
+                        else state.setToggle(tab.tabId, tab.masterToggle.id, true);
+                    }}
                 />
-                <PermissionRow
-                    label={t('permissions.internationalUse')}
-                    value={card.internationalUse}
-                    disabled={disabled}
-                    onChange={(value) => state.toggleCard(kind, 'internationalUse', value)}
-                />
-                <PermissionRow
-                    label={t('permissions.activePassive')}
-                    value={card.active}
-                    disabled={disabled}
-                    onChange={(value) => state.toggleCard(kind, 'active', value)}
-                />
-                {!virtual && (
-                    <>
+                {tab.permissions.map((permission, index) => {
+                    const canUse = state.isDependencyEnabled(tab, permission.dependsOn);
+                    return (
                         <PermissionRow
-                            label={t('permissions.contactless')}
-                            value={draft.physicalCard.contactless}
-                            disabled={disabled}
-                            onChange={(value) => state.toggleCard('physicalCard', 'contactless', value)}
+                            key={permission.id}
+                            title={permission.title}
+                            description={permission.description}
+                            value={permission.isEnabled}
+                            disabled={disabled || !canUse}
+                            isLast={index === tab.permissions.length - 1}
+                            onChange={(value) => {
+                                if (permission.requiresConfirmationOnEnable && value) {
+                                    onRequestEnable(tab, permission.id);
+                                    return;
+                                }
+                                state.setToggle(tab.tabId, permission.id, value);
+                            }}
                         />
-                        <PermissionRow
-                            label={t('permissions.cashWithdrawal')}
-                            value={draft.physicalCard.cashWithdrawal}
-                            disabled={disabled}
-                            onChange={(value) => state.toggleCard('physicalCard', 'cashWithdrawal', value)}
-                        />
-                    </>
-                )}
+                    );
+                })}
             </View>
         </View>
     );
@@ -248,11 +168,48 @@ function CardSection({
 export default function PermissionsScreen() {
     const {id} = useLocalSearchParams<{ id: string }>();
     const childId = Array.isArray(id) ? id[0] : id;
-    const [tab, setTab] = useState<(typeof tabs)[number]['key']>('wallet');
     const state = usePermissions(childId);
-    const childResource = useResource(useCallback(() => familyService.child(childId), [childId]));
+    const children = useResource(useCallback(() => familyService.listChildren(), []));
+    const child = children.data?.find((member) => member.id === childId);
+    const [activeTab, setActiveTab] = useState<TabKey>('wallet');
+    const [pendingConfirmation, setPendingConfirmation] = useState<PendingConfirmation>();
+    const [confirmSave, setConfirmSave] = useState(false);
     const draft = state.draft;
-    const busy = state.loading || !draft;
+    const saved = state.saved;
+    const document = draft?.document;
+    const savedDocument = saved?.document;
+    const accountTab = document?.tabs.find((tab) => tab.tabId === 'ACCOUNT_PERMISSIONS');
+    const cardTab = document?.tabs.find((tab) => tab.tabId === 'CARD_PERMISSIONS');
+    const savedCardTab = savedDocument?.tabs.find((tab) => tab.tabId === 'CARD_PERMISSIONS');
+    const saveConfirmation = document?.notifications.saveConfirmationModal;
+    const successToast = document?.notifications.saveSuccessToast;
+    const virtualCardPermissions = document?.virtualCard;
+    const virtualInternetPermission = virtualCardPermissions?.permissions.find(
+        (permission) => permission.id === 'perm_virtual_ecommerce',
+    );
+    const virtualInternationalPermission = virtualCardPermissions?.permissions.find(
+        (permission) => permission.id === 'perm_virtual_international',
+    );
+    const busy = state.loading || state.saving || !draft;
+
+    const handleTabPress = (tab: TabKey) => {
+        if (tab === activeTab) return;
+        state.discardChanges();
+        setPendingConfirmation(undefined);
+        setConfirmSave(false);
+        setActiveTab(tab);
+    };
+
+    const requestEnableConfirmation = (tab: PermissionTab, permissionId: string) => {
+        const permission = tab.permissions.find((item) => item.id === permissionId);
+        if (!permission) return;
+        setPendingConfirmation({
+            title: tab.tabTitle,
+            message: permission.confirmationWarning ?? permission.title,
+            permissionId,
+            tabId: tab.tabId,
+        });
+    };
 
     return (
         <Screen
@@ -261,75 +218,216 @@ export default function PermissionsScreen() {
                 <Button
                     label={t('permissions.update')}
                     loading={state.saving}
-                    disabled={!state.dirty || busy}
-                    onPress={() => void state.save()}
+                    disabled={!state.isTabDirty(activeTab) || busy}
+                    onPress={() => setConfirmSave(true)}
                     style={styles.saveButton}
-                    textStyle={{
-                        fontSize: 13,
-                        fontFamily: theme.fonts.semibold,
-                        color: state.dirty ? theme.colors.ink : theme.colors.subtle,
-                    }}
                 />
             }
         >
-            {busy || state.error ? (
+            {state.loading || state.error ? (
                 <AsyncState error={state.error} retry={state.retry}/>
-            ) : (
-                <>
-                    <ScrollView contentContainerStyle={styles.content}>
-                        <View style={styles.tabs} accessibilityRole="tablist">
-                            {tabs.map((item) => {
-                                const selected = item.key === tab;
-                                return (
-                                    <Pressable
-                                        key={item.key}
-                                        style={[styles.tab, selected && styles.selectedTab]}
-                                        onPress={() => setTab(item.key)}
-                                        accessibilityRole="tab"
-                                        accessibilityState={{selected}}
-                                    >
-                                        <Text
-                                            size={11}
-                                            weight={selected ? 'bold' : 'semibold'}
-                                            color={theme.colors.ink}
-                                        >
-                                            {t(item.labelKey)}
-                                        </Text>
-                                    </Pressable>
-                                );
-                            })}
-                        </View>
+            ) : draft && document ? (
+                <ScrollView contentContainerStyle={styles.content}>
+                    <View style={styles.tabs}>
+                        {tabs.map((tab) => (
+                            <Pressable
+                                key={tab.key}
+                                accessibilityRole="tab"
+                                accessibilityState={{selected: activeTab === tab.key}}
+                                style={[styles.tab, activeTab === tab.key && styles.selectedTab]}
+                                onPress={() => handleTabPress(tab.key)}
+                            >
+                                <Text
+                                    size={12}
+                                    weight={activeTab === tab.key ? 'bold' : 'medium'}
+                                    color={activeTab === tab.key ? theme.colors.ink : theme.colors.white}
+                                >
+                                    {t(tab.labelKey)}
+                                </Text>
+                            </Pressable>
+                        ))}
+                    </View>
 
-                        {tab === 'wallet' ? (
-                            <WalletSection state={state} draft={draft} disabled={state.saving}/>
-                        ) : (
-                            <CardSection
-                                state={state}
-                                draft={draft}
-                                saved={state.saved ?? draft}
-                                kind={tab}
-                                child={childResource.data}
-                                disabled={state.saving}
+                    {activeTab === 'wallet' && (
+                        <>
+                            <View style={styles.section}>
+                                <Text size={13} weight="bold">
+                                    {t('permissions.walletLimitsTitle')}
+                                </Text>
+                                <View style={styles.settingCard}>
+                                    {(
+                                        [
+                                            ['sendMoney', 'permissions.sendMoney', 'permissions.sendLimit'],
+                                            ['receiveMoney', 'permissions.receiveMoney', 'permissions.receiveLimit'],
+                                            ['payments', 'permissions.payments', 'permissions.paymentLimit'],
+                                        ] as [WalletKey, LocaleKey, LocaleKey][]
+                                    ).map(([key, labelKey, limitKey], index, operations) => {
+                                        const operation = draft.wallet[key];
+                                        const label = t(labelKey);
+                                        return (
+                                            <View key={key} style={styles.walletSetting}>
+                                                <PermissionRow
+                                                    title={label}
+                                                    value={operation.enabled}
+                                                    disabled={busy}
+                                                    isLast={index === operations.length - 1}
+                                                    onChange={(value) => state.setWalletEnabled(key, value)}
+                                                />
+                                                {operation.enabled && (
+                                                    <MoneyInput
+                                                        accessibilityLabel={t('permissions.limitSuffix', {label})}
+                                                        label={t(limitKey)}
+                                                        value={operation.limit}
+                                                        editable={!busy}
+                                                        onChangeValue={(value) => state.setWalletLimit(key, value)}
+                                                    />
+                                                )}
+                                            </View>
+                                        );
+                                    })}
+                                </View>
+                            </View>
+                            {accountTab && (
+                                <JsonPermissions
+                                    tab={accountTab}
+                                    state={state}
+                                    disabled={busy}
+                                    onRequestEnable={requestEnableConfirmation}
+                                />
+                            )}
+                        </>
+                    )}
+
+                    {activeTab === 'physicalCard' && cardTab && (
+                        <>
+                            <CardSummary
+                                name={cardTab.cardSummary?.cardName ?? t('permissions.card')}
+                                maskedNumber={cardTab.cardSummary?.maskedNumber ?? '••••  ••••  ••••  ••••'}
+                                balance={child?.account.formattedBalance ?? t('permissions.emptyBalance')}
+                                active={!!savedCardTab?.masterToggle.isEnabled}
                             />
-                        )}
-                        {!!state.saveError && (
-                            <Text style={styles.error} size={12} accessibilityRole="alert">
-                                {state.saveError}
-                            </Text>
-                        )}
-                        {!!childResource.error && tab !== 'wallet' && (
-                            <Text style={styles.error} size={11}>
-                                {childResource.error}
-                            </Text>
-                        )}
-                    </ScrollView>
-                    <Snackbar
-                        visible={state.toast}
-                        title={t('permissions.updated')}
-                        description={t('permissions.saved')}
-                        onClose={() => state.dismissToast()}
-                    />
-                </>
+                            <View style={styles.section}>
+                                <Text size={11} weight="semibold">
+                                    {t('permissions.physicalSpendingLimit')}
+                                </Text>
+                                <MoneyInput
+                                    accessibilityLabel={t('permissions.cardLimitSuffix', {
+                                        label: t('permissions.card'),
+                                    })}
+                                    label={t('permissions.shoppingLimit')}
+                                    value={draft.physicalCardLimit}
+                                    editable={!busy}
+                                    onChangeValue={state.setPhysicalCardLimit}
+                                />
+                            </View>
+                            <JsonPermissions
+                                tab={cardTab}
+                                state={state}
+                                disabled={busy}
+                                onRequestEnable={requestEnableConfirmation}
+                            />
+                        </>
+                    )}
+
+                    {activeTab === 'virtualCard' && (
+                        <>
+                            <CardSummary
+                                name={t('permissions.virtualCard')}
+                                maskedNumber="••••  ••••  ••••  ••••"
+                                balance={t('permissions.emptyBalance')}
+                                active={!!saved?.virtualCard.active}
+                                virtual
+                            />
+                            <View style={styles.section}>
+                                <Text size={11} weight="semibold">
+                                    {t('permissions.virtualSpendingLimit')}
+                                </Text>
+                                <MoneyInput
+                                    accessibilityLabel={t('permissions.cardLimitSuffix', {
+                                        label: t('permissions.virtualTab'),
+                                    })}
+                                    label={t('permissions.shoppingLimit')}
+                                    value={draft.virtualCard.spendingLimit}
+                                    editable={!busy}
+                                    onChangeValue={state.setVirtualCardLimit}
+                                />
+                            </View>
+                            <View style={styles.jsonSection}>
+                                <Text size={13} weight="bold">
+                                    {t('permissions.virtualUsage')}
+                                </Text>
+                                <View style={styles.settingCard}>
+                                    <PermissionRow
+                                        title={
+                                            virtualCardPermissions?.masterToggle.title ??
+                                            t('permissions.virtualCardActive')
+                                        }
+                                        description={virtualCardPermissions?.masterToggle.description}
+                                        value={draft.virtualCard.active}
+                                        disabled={busy}
+                                        onChange={(value) => state.setVirtualCardValue('active', value)}
+                                    />
+                                    <PermissionRow
+                                        title={
+                                            virtualInternationalPermission?.title ?? t('permissions.internationalUse')
+                                        }
+                                        description={virtualInternationalPermission?.description}
+                                        value={draft.virtualCard.internationalUse}
+                                        disabled={busy || !draft.virtualCard.active}
+                                        onChange={(value) => state.setVirtualCardValue('internationalUse', value)}
+                                    />
+                                    <PermissionRow
+                                        title={virtualInternetPermission?.title ?? t('permissions.internetShopping')}
+                                        description={virtualInternetPermission?.description}
+                                        value={draft.virtualCard.internetShopping}
+                                        disabled={busy || !draft.virtualCard.active}
+                                        isLast
+                                        onChange={(value) => state.setVirtualCardValue('internetShopping', value)}
+                                    />
+                                </View>
+                            </View>
+                        </>
+                    )}
+
+                    {!!state.saveError && <Text style={styles.error}>{state.saveError}</Text>}
+                </ScrollView>
+            ) : null}
+
+            <Dialog
+                visible={!!pendingConfirmation}
+                title={pendingConfirmation?.title ?? ''}
+                message={pendingConfirmation?.message ?? ''}
+                primaryLabel={t('common.done')}
+                secondaryLabel={t('common.cancel')}
+                onClose={() => setPendingConfirmation(undefined)}
+                onSecondary={() => setPendingConfirmation(undefined)}
+                onPrimary={() => {
+                    if (pendingConfirmation) {
+                        state.setToggle(pendingConfirmation.tabId, pendingConfirmation.permissionId, true);
+                    }
+                    setPendingConfirmation(undefined);
+                }}
+            />
+            <Dialog
+                visible={confirmSave}
+                title={saveConfirmation?.title ?? ''}
+                message={saveConfirmation?.description ?? ''}
+                primaryLabel={saveConfirmation?.confirmButtonText ?? t('common.done')}
+                secondaryLabel={saveConfirmation?.cancelButtonText ?? t('common.cancel')}
+                onClose={() => setConfirmSave(false)}
+                onSecondary={() => setConfirmSave(false)}
+                onPrimary={() => {
+                    setConfirmSave(false);
+                    void state.save();
+                }}
+            />
+            {successToast && (
+                <Snackbar
+                    visible={state.toast}
+                    title={successToast.title}
+                    description={successToast.message}
+                    onClose={state.dismissToast}
+                />
             )}
         </Screen>
     );

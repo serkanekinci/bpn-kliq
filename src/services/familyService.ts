@@ -1,8 +1,8 @@
 import childrenFixture from '../data/children.json';
 import transactionsFixture from '../data/transactions.json';
 import permissionsFixture from '../data/permissions.json';
-import type {PermissionState} from '../types/permissions';
-import {clonePermissionState} from '../types/permissions';
+import type {PermissionSettings} from '../types/permissions';
+import {clonePermissionSettings} from '../types/permissions';
 
 export type Child = (typeof childrenFixture.registeredChildren)[number] & {
     status: string;
@@ -14,6 +14,7 @@ export type Candidate = (typeof childrenFixture.availableToAddChildren)[number] 
     countryCode?: string;
     account?: Child['account'];
 };
+export type CandidateExpectedModal = Candidate['expectedModal'];
 export type FamilyMember =
     Child | (Candidate & { status: string; addedAt: string; account: Child['account'] });
 export type Transaction = (typeof transactionsFixture.transactionsByChild.chd_101.items)[number];
@@ -25,11 +26,43 @@ const candidateData = clone(childrenFixture.availableToAddChildren) as Candidate
 let emptyScenario = false;
 let scenarioChildren: FamilyMember[] = [];
 const activeChildren = () => (emptyScenario ? scenarioChildren : registered);
-const savedPermissions = new Map<string, PermissionState>();
+const savedPermissions = new Map<string, PermissionSettings>();
 const sentReminders = new Map<string, { count: number; lastSentAt: string }>();
 export const candidates = candidateData;
 export const parent = childrenFixture.parentInfo;
-const permissionDefaults = permissionsFixture.permissionsByChild.chd_101 as PermissionState;
+const permissionDefaults = permissionsFixture.permissionsByChild.chd_101;
+
+function createPermissionSettings(childId: string): PermissionSettings {
+    const document = clone(permissionDefaults);
+    const member = activeChildren().find((item) => item.id === childId);
+    const cardTab = document.tabs.find((tab) => tab.tabId === 'CARD_PERMISSIONS');
+    if (cardTab?.cardSummary && member?.account.card) {
+        cardTab.cardSummary.maskedNumber = member.account.card.maskedCardNumber;
+        cardTab.cardSummary.cardName = `${member.fullName.split(' ')[0]}'ın Genç Kartı`;
+        cardTab.cardSummary.badge = cardTab.masterToggle.isEnabled ? 'AKTİF' : 'PASİF';
+    }
+    return {
+        document,
+        wallet: {
+            sendMoney: {enabled: false, limit: '1000000.00'},
+            receiveMoney: {enabled: false, limit: '1000000.00'},
+            payments: {enabled: false, limit: '1000000.00'},
+        },
+        physicalCardLimit: '1000000.00',
+        virtualCard: {
+            active: document.virtualCard.masterToggle.isEnabled,
+            spendingLimit: '1000000.00',
+            internetShopping:
+                document.virtualCard.permissions.find(
+                    (permission) => permission.id === 'perm_virtual_ecommerce',
+                )?.isEnabled ?? false,
+            internationalUse:
+                document.virtualCard.permissions.find(
+                    (permission) => permission.id === 'perm_virtual_international',
+                )?.isEnabled ?? false,
+        },
+    };
+}
 
 function requireChild(id: string) {
     const child = activeChildren().find((item) => item.id === id);
@@ -71,6 +104,7 @@ export const familyService = {
             return {
                 kind: 'REJECTED' as const,
                 candidate: clone(candidate),
+                modal: clone(candidate.expectedModal),
             };
         if (activeChildren().length >= parent.maxAllowedChildren)
             throw new Error('Aile üyesi sınırına ulaştınız.');
@@ -96,7 +130,12 @@ export const familyService = {
             },
         };
         activeChildren().push(member);
-        return {kind: 'SUCCESS' as const, member: clone(member)};
+        return {
+            kind: 'SUCCESS' as const,
+            member: clone(member),
+            candidate: clone(candidate),
+            modal: clone(candidate.expectedModal),
+        };
     },
     async transactions(childId: string): Promise<Transaction[]> {
         await delay();
@@ -107,43 +146,37 @@ export const familyService = {
         >;
         return clone(records[childId]?.items ?? []);
     },
-    async permissions(childId: string): Promise<PermissionState> {
+    async permissions(childId: string): Promise<PermissionSettings> {
         await delay();
-        requireChild(childId);
-        if (!savedPermissions.has(childId)) {
-            const initial = clonePermissionState(permissionDefaults);
-            if (childId !== 'chd_101') {
-                initial.wallet.sendMoney.enabled = false;
-                initial.wallet.receiveMoney.enabled = false;
-                initial.wallet.payments.enabled = false;
-                initial.physicalCard.active = false;
-                initial.physicalCard.internetShopping = false;
-                initial.physicalCard.internationalUse = false;
-                initial.physicalCard.contactless = false;
-                initial.physicalCard.cashWithdrawal = false;
-                initial.virtualCard.active = false;
-                initial.virtualCard.internetShopping = false;
-                initial.virtualCard.internationalUse = false;
-            }
-            savedPermissions.set(childId, initial);
+        if (!activeChildren().some((item) => item.id === childId)) {
+            throw new Error('Çocuk hesabı bulunamadı.');
         }
-        return clone(savedPermissions.get(childId)!);
+        if (!savedPermissions.has(childId)) {
+            savedPermissions.set(childId, createPermissionSettings(childId));
+        }
+        return clonePermissionSettings(savedPermissions.get(childId)!);
     },
-    async savePermissions(childId: string, state: PermissionState) {
+    async savePermissions(childId: string, state: PermissionSettings) {
         await delay();
-        requireChild(childId);
+        if (!activeChildren().some((item) => item.id === childId)) {
+            throw new Error('Çocuk hesabı bulunamadı.');
+        }
         const limits = [
-            ...(state.wallet.sendMoney.enabled ? [state.wallet.sendMoney.limit] : []),
-            ...(state.wallet.receiveMoney.enabled ? [state.wallet.receiveMoney.limit] : []),
-            ...(state.wallet.payments.enabled ? [state.wallet.payments.limit] : []),
-            state.physicalCard.spendingLimit,
+            ...Object.values(state.wallet)
+                .filter((operation) => operation.enabled)
+                .map((operation) => operation.limit),
+            state.physicalCardLimit,
             state.virtualCard.spendingLimit,
         ];
         if (limits.some((value) => !/^\d+(\.\d{1,2})?$/.test(value) || Number(value) < 0)) {
             throw new Error('Geçerli bir limit girin.');
         }
-        const saved = clonePermissionState(state);
+        const saved = clonePermissionSettings(state);
+        const cardTab = saved.document.tabs.find((tab) => tab.tabId === 'CARD_PERMISSIONS');
+        if (cardTab?.cardSummary) {
+            cardTab.cardSummary.badge = cardTab.masterToggle.isEnabled ? 'AKTİF' : 'PASİF';
+        }
         savedPermissions.set(childId, saved);
-        return clone(saved);
+        return clonePermissionSettings(saved);
     },
 };

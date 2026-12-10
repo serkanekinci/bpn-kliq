@@ -1,10 +1,10 @@
 import {useState} from 'react';
 import {
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  type StyleProp,
-  StyleSheet,
-  type ViewStyle,
+    type NativeScrollEvent,
+    type NativeSyntheticEvent,
+    type StyleProp,
+    StyleSheet,
+    type ViewStyle,
 } from 'react-native';
 import {LinearGradient} from 'expo-linear-gradient';
 import {SvgXml} from 'react-native-svg';
@@ -37,6 +37,7 @@ export function CampaignCarousel({
     const update = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
         if (width) setActive(Math.round(event.nativeEvent.contentOffset.x / width));
     };
+
     return (
         <View style={style} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
             <ScrollView
