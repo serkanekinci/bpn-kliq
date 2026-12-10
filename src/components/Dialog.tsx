@@ -46,7 +46,7 @@ export function Dialog({
                     ) : (
                         <SvgXml
                             xml={status === 'info' ? illustrations.family : illustrations.warning}
-                            width={'auto'}
+                            width={144}
                             height={144}
                         />
                     )}
