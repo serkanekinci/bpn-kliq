@@ -92,16 +92,12 @@ export default function HomeScreen() {
                         </Text>
                         <View style={styles.actions}>
                             {actions.map((action) => (
-                                <Pressable
-                                    key={action.label}
-                                    style={styles.action}
-                                    onPress={() => router.push('/operations')}
-                                >
+                                <View key={action.label} style={styles.action}>
                                     <Icon name={action.icon}/>
                                     <Text style={styles.text} weight="bold" size={12}>
                                         {action.label}
                                     </Text>
-                                </Pressable>
+                                </View>
                             ))}
                         </View>
                     </View>
@@ -115,20 +111,16 @@ export default function HomeScreen() {
                     <Text style={styles.text} weight="bold" size={18}>
                         {t('home.transactions')}
                     </Text>
-                    <Pressable style={styles.sectionLink} onPress={() => router.push('/family')}>
+                    <View style={styles.sectionLink}>
                         <Text style={styles.text} color={theme.colors.violet} weight="bold" size={12}>
                             {t('home.seeAll')}
                         </Text>
                         <Icon name="arrow" color={theme.colors.violet} size={22}/>
-                    </Pressable>
+                    </View>
                 </View>
                 <View style={styles.transactions}>
                     {home.transactions.map((item) => (
-                        <Pressable
-                            key={item.id}
-                            style={styles.transaction}
-                            onPress={() => router.push('/family')}
-                        >
+                        <View key={item.id} style={styles.transaction}>
                             <SvgXml xml={transactionIcons[item.icon]} width={48} height={48}/>
                             <View style={styles.transactionCopy}>
                                 <Text style={styles.text} weight="regular" size={12} color={theme.colors.muted}>
@@ -151,7 +143,7 @@ export default function HomeScreen() {
                                     {item.amount}
                                 </Text>
                             </View>
-                        </Pressable>
+                        </View>
                     ))}
                 </View>
             </ScrollView>
