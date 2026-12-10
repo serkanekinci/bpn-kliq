@@ -4,23 +4,27 @@ import permissionsFixture from '../data/permissions.json';
 import type {PermissionState} from '../types/permissions';
 import {clonePermissionState} from '../types/permissions';
 
-export type Child = typeof childrenFixture.registeredChildren[number] & { status: string; identityNumber?: string };
-export type Candidate = typeof childrenFixture.availableToAddChildren[number] & {
+export type Child = (typeof childrenFixture.registeredChildren)[number] & {
+    status: string;
+    identityNumber?: string;
+};
+export type Candidate = (typeof childrenFixture.availableToAddChildren)[number] & {
     identityNumber?: string;
     phone?: string;
     countryCode?: string;
-    account?: Child['account']
+    account?: Child['account'];
 };
-export type FamilyMember = Child | (Candidate & { status: string; addedAt: string; account: Child['account'] });
-export type Transaction = typeof transactionsFixture.transactionsByChild.chd_101.items[number];
-const clone = <T, >(value: T): T => JSON.parse(JSON.stringify(value));
-const delay = () => new Promise<void>(resolve => setTimeout(resolve, 250));
+export type FamilyMember =
+    Child | (Candidate & { status: string; addedAt: string; account: Child['account'] });
+export type Transaction = (typeof transactionsFixture.transactionsByChild.chd_101.items)[number];
+const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+const delay = () => new Promise<void>((resolve) => setTimeout(resolve, 250));
 // Identity numbers in this fixture are deterministic synthetic values for local flows.
 const registered = clone(childrenFixture.registeredChildren) as FamilyMember[];
 const candidateData = clone(childrenFixture.availableToAddChildren) as Candidate[];
 let emptyScenario = false;
 let scenarioChildren: FamilyMember[] = [];
-const activeChildren = () => emptyScenario ? scenarioChildren : registered;
+const activeChildren = () => (emptyScenario ? scenarioChildren : registered);
 const savedPermissions = new Map<string, PermissionState>();
 const sentReminders = new Map<string, { count: number; lastSentAt: string }>();
 export const candidates = candidateData;
@@ -28,7 +32,7 @@ export const parent = childrenFixture.parentInfo;
 const permissionDefaults = permissionsFixture.permissionsByChild.chd_101 as PermissionState;
 
 function requireChild(id: string) {
-    const child = activeChildren().find(item => item.id === id);
+    const child = activeChildren().find((item) => item.id === id);
     if (!child || child.status !== 'ACTIVE') throw new Error('Çocuk hesabı bulunamadı.');
     return child;
 }
@@ -49,8 +53,9 @@ export const familyService = {
     },
     async sendReminder(childId: string) {
         await delay();
-        const member = activeChildren().find(item => item.id === childId);
-        if (!member || member.status === 'ACTIVE') throw new Error('Hatırlatma gönderilecek bekleyen bir üyelik bulunamadı.');
+        const member = activeChildren().find((item) => item.id === childId);
+        if (!member || member.status === 'ACTIVE')
+            throw new Error('Hatırlatma gönderilecek bekleyen bir üyelik bulunamadı.');
         const previous = sentReminders.get(childId);
         const reminder = {count: (previous?.count ?? 0) + 1, lastSentAt: new Date().toISOString()};
         sentReminders.set(childId, reminder);
@@ -58,15 +63,17 @@ export const familyService = {
     },
     async inviteChild(input: { identityNumber: string; phone: string; countryCode: string }) {
         await delay();
-        const existing = activeChildren().find(item => item.identityNumber === input.identityNumber);
+        const existing = activeChildren().find((item) => item.identityNumber === input.identityNumber);
         if (existing) return {kind: 'DUPLICATE' as const, member: clone(existing)};
-        const candidate = candidates.find(item => item.identityNumber === input.identityNumber);
+        const candidate = candidates.find((item) => item.identityNumber === input.identityNumber);
         if (!candidate) return {kind: 'NOT_FOUND' as const};
-        if (candidate.verificationScenario !== 'SUCCESS') return {
-            kind: 'REJECTED' as const,
-            candidate: clone(candidate)
-        };
-        if (activeChildren().length >= parent.maxAllowedChildren) throw new Error('Aile üyesi sınırına ulaştınız.');
+        if (candidate.verificationScenario !== 'SUCCESS')
+            return {
+                kind: 'REJECTED' as const,
+                candidate: clone(candidate),
+            };
+        if (activeChildren().length >= parent.maxAllowedChildren)
+            throw new Error('Aile üyesi sınırına ulaştınız.');
         const template = clone(childrenFixture.registeredChildren[1].account);
         const member = {
             ...clone(candidate),
@@ -81,8 +88,12 @@ export const familyService = {
                 iban: '',
                 balance: 0,
                 formattedBalance: '0,00 TL',
-                card: {...template.card, cardId: candidate.id, maskedCardNumber: 'Kart henüz tanımlanmadı'}
-            }
+                card: {
+                    ...template.card,
+                    cardId: candidate.id,
+                    maskedCardNumber: 'Kart henüz tanımlanmadı',
+                },
+            },
         };
         activeChildren().push(member);
         return {kind: 'SUCCESS' as const, member: clone(member)};
@@ -90,7 +101,10 @@ export const familyService = {
     async transactions(childId: string): Promise<Transaction[]> {
         await delay();
         requireChild(childId);
-        const records = transactionsFixture.transactionsByChild as Record<string, { items: Transaction[] }>;
+        const records = transactionsFixture.transactionsByChild as Record<
+            string,
+            { items: Transaction[] }
+        >;
         return clone(records[childId]?.items ?? []);
     },
     async permissions(childId: string): Promise<PermissionState> {
@@ -125,7 +139,7 @@ export const familyService = {
             state.physicalCard.spendingLimit,
             state.virtualCard.spendingLimit,
         ];
-        if (limits.some(value => !/^\d+(\.\d{1,2})?$/.test(value) || Number(value) < 0)) {
+        if (limits.some((value) => !/^\d+(\.\d{1,2})?$/.test(value) || Number(value) < 0)) {
             throw new Error('Geçerli bir limit girin.');
         }
         const saved = clonePermissionState(state);

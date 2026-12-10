@@ -3,7 +3,13 @@ import {theme} from '../../theme';
 
 export const styles = StyleSheet.create({
     content: {paddingHorizontal: 20, paddingTop: 14, paddingBottom: 24, gap: 20},
-    tabs: {flexDirection: 'row', gap: 3, backgroundColor: theme.colors.primary, borderRadius: 12, padding: 3},
+    tabs: {
+        flexDirection: 'row',
+        gap: 3,
+        backgroundColor: theme.colors.primary,
+        borderRadius: 12,
+        padding: 3,
+    },
     tab: {
         flex: 1,
         minHeight: 34,
@@ -20,7 +26,7 @@ export const styles = StyleSheet.create({
         borderRadius: 14,
         paddingHorizontal: 13,
         paddingVertical: 9,
-        gap: 4
+        gap: 4,
     },
     walletSetting: {gap: 0, paddingBottom: 10},
     settingCard: {
@@ -58,15 +64,38 @@ export const styles = StyleSheet.create({
         borderRadius: 4,
         alignItems: 'center',
         justifyContent: 'space-between',
-        paddingVertical: 4
+        paddingVertical: 4,
     },
     physicalMark: {backgroundColor: theme.colors.primary},
-    virtualMark: {backgroundColor: '#3184FF'},
-    cardChip: {width: 5, height: 7, borderRadius: 2, backgroundColor: '#FFE179'},
-    cardBrandDots: {width: 19, height: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center'},
-    brandDotRed: {width: 9, height: 9, borderRadius: 5, backgroundColor: '#F34736', marginRight: -3},
-    brandDotYellow: {width: 9, height: 9, borderRadius: 5, backgroundColor: '#FFC53D', opacity: 0.95},
-    virtualCardMarkLine: {width: 13, height: 2, borderRadius: 1, backgroundColor: '#EAF3FF'},
+    virtualMark: {backgroundColor: theme.colors.virtualCard},
+    cardChip: {width: 5, height: 7, borderRadius: 2, backgroundColor: theme.colors.cardChip},
+    cardBrandDots: {
+        width: 19,
+        height: 9,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    brandDotRed: {
+        width: 9,
+        height: 9,
+        borderRadius: 5,
+        backgroundColor: theme.colors.cardBrandRed,
+        marginRight: -3,
+    },
+    brandDotYellow: {
+        width: 9,
+        height: 9,
+        borderRadius: 5,
+        backgroundColor: theme.colors.cardBrandYellow,
+        opacity: 0.95,
+    },
+    virtualCardMarkLine: {
+        width: 13,
+        height: 2,
+        borderRadius: 1,
+        backgroundColor: theme.colors.virtualCardLine,
+    },
     cardCopy: {flex: 1, gap: 4, minWidth: 0},
     cardMeta: {alignItems: 'flex-end', justifyContent: 'center', gap: 3},
     statusBadge: {
@@ -75,9 +104,9 @@ export const styles = StyleSheet.create({
         paddingHorizontal: 7,
         paddingVertical: 4,
         borderRadius: 11,
-        backgroundColor: theme.colors.violet
+        backgroundColor: theme.colors.violet,
     },
-    inactiveBadge: {backgroundColor: '#D9DADD'},
+    inactiveBadge: {backgroundColor: theme.colors.inactiveBadge},
     error: {color: theme.colors.danger, lineHeight: 17},
     saveButton: {minHeight: 52, borderRadius: 12},
     switch: {transform: [{scaleX: 0.74}, {scaleY: 0.74}]},

@@ -12,16 +12,22 @@ import {theme} from '../../theme';
 import {styles} from './PermissionsScreen.styles';
 import {usePermissions} from './usePermissions';
 import type {PermissionState} from '../../types/permissions';
+import {type LocaleKey, t} from '../../locales';
 
 const tabs = [
-    {key: 'wallet', label: 'Cüzdan'},
-    {key: 'physicalCard', label: 'Fiziksel Kart'},
-    {key: 'virtualCard', label: 'Sanal Kart'},
+    {key: 'wallet', labelKey: 'permissions.walletTab'},
+    {key: 'physicalCard', labelKey: 'permissions.physicalTab'},
+    {key: 'virtualCard', labelKey: 'permissions.virtualTab'},
 ] as const;
 
 type WalletKey = keyof PermissionState['wallet'];
 
-function PermissionRow({label, value, onChange, disabled = false}: {
+function PermissionRow({
+                           label,
+                           value,
+                           onChange,
+                           disabled = false,
+                       }: {
     label: string;
     value: boolean;
     onChange: (value: boolean) => void;
@@ -29,16 +35,18 @@ function PermissionRow({label, value, onChange, disabled = false}: {
 }) {
     return (
         <View style={styles.permissionRow}>
-            <Text style={styles.permissionLabel} size={13} weight="medium">{label}</Text>
+            <Text style={styles.permissionLabel} size={13} weight="medium">
+                {label}
+            </Text>
             <Switch
                 accessibilityLabel={label}
                 value={value}
                 disabled={disabled}
                 onValueChange={onChange}
                 style={styles.switch}
-                trackColor={{false: '#D2D4DC', true: theme.colors.primary}}
+                trackColor={{false: theme.colors.switchTrack, true: theme.colors.primary}}
                 thumbColor={theme.colors.white}
-                ios_backgroundColor="#D2D4DC"
+                ios_backgroundColor={theme.colors.switchTrack}
             />
         </View>
     );
@@ -54,14 +62,18 @@ function CardSummary({
     active: boolean;
 }) {
     const card = child?.account.card;
-    const displayNumber = virtual ? '••••  ••••  ••••  ••••' : (card?.maskedCardNumber ?? '••••  ••••  ••••  ••••');
+    const displayNumber = virtual
+        ? '••••  ••••  ••••  ••••'
+        : (card?.maskedCardNumber ?? '••••  ••••  ••••  ••••');
 
     return (
-        <View style={[
-            styles.cardSummary,
-            virtual ? styles.virtualCard : styles.physicalCard,
-            !active && styles.inactiveCard,
-        ]}>
+        <View
+            style={[
+                styles.cardSummary,
+                virtual ? styles.virtualCard : styles.physicalCard,
+                !active && styles.inactiveCard,
+            ]}
+        >
             <View style={styles.cardSummaryRow}>
                 <View style={[styles.cardMark, virtual ? styles.virtualMark : styles.physicalMark]}>
                     <View style={styles.cardChip}/>
@@ -75,14 +87,20 @@ function CardSummary({
                     )}
                 </View>
                 <View style={styles.cardCopy}>
-                    <Text size={14} weight="bold">{virtual ? 'Kliq Sanal Kart' : 'Kliq Kart'}</Text>
-                    <Text size={10} color={theme.colors.muted}>{displayNumber}</Text>
+                    <Text size={14} weight="bold">
+                        {virtual ? t('permissions.virtualCard') : t('permissions.card')}
+                    </Text>
+                    <Text size={10} color={theme.colors.muted}>
+                        {displayNumber}
+                    </Text>
                 </View>
                 <View style={styles.cardMeta}>
-                    <Text size={13} weight="bold">{child?.account.formattedBalance ?? '0,00 TL'}</Text>
+                    <Text size={13} weight="bold">
+                        {child?.account.formattedBalance ?? t('permissions.emptyBalance')}
+                    </Text>
                     <View style={[styles.statusBadge, !active && styles.inactiveBadge]}>
                         <Text size={8} weight="bold" color={active ? theme.colors.white : theme.colors.muted}>
-                            {active ? 'Aktif' : 'Pasif'}
+                            {active ? t('permissions.active') : t('permissions.inactive')}
                         </Text>
                     </View>
                 </View>
@@ -91,40 +109,50 @@ function CardSummary({
     );
 }
 
-function WalletSection({state, draft, disabled}: {
+function WalletSection({
+                           state,
+                           draft,
+                           disabled,
+                       }: {
     state: ReturnType<typeof usePermissions>;
     draft: PermissionState;
     disabled: boolean;
 }) {
-    const rows: { key: WalletKey; label: string }[] = [
-        {key: 'sendMoney', label: 'Para Gönderme'},
-        {key: 'receiveMoney', label: 'Para Alma'},
-        {key: 'payments', label: 'Ödeme İşlemleri'},
+    const rows: { key: WalletKey; labelKey: LocaleKey }[] = [
+        {key: 'sendMoney', labelKey: 'permissions.sendMoney'},
+        {key: 'receiveMoney', labelKey: 'permissions.receiveMoney'},
+        {key: 'payments', labelKey: 'permissions.payments'},
     ];
 
     return (
         <View style={styles.section}>
-            <Text size={13} weight="bold">Cüzdan İşlem Yetkileri</Text>
+            <Text size={13} weight="bold">
+                {t('permissions.walletTitle')}
+            </Text>
             <View style={styles.walletGroup}>
-                {rows.map(({key, label}) => {
+                {rows.map(({key, labelKey}) => {
                     const operation = draft.wallet[key];
-                    const limitLabel = key === 'receiveMoney' ? 'Para Yükleme Limiti (Aylık)' : `${label} Limiti (Aylık)`;
+                    const label = t(labelKey);
+                    const limitLabel =
+                        key === 'receiveMoney'
+                            ? t('permissions.receiveLimit')
+                            : t(key === 'sendMoney' ? 'permissions.sendLimit' : 'permissions.paymentLimit');
                     return (
                         <View key={key} style={styles.walletSetting}>
                             <PermissionRow
                                 label={label}
                                 value={operation.enabled}
                                 disabled={disabled}
-                                onChange={enabled => state.toggleWallet(key, enabled)}
+                                onChange={(enabled) => state.toggleWallet(key, enabled)}
                             />
                             {operation.enabled && (
                                 <View style={styles.limitField}>
                                     <MoneyInput
-                                        accessibilityLabel={`${label} limiti`}
+                                        accessibilityLabel={t('permissions.limitSuffix', {label})}
                                         label={limitLabel}
                                         value={operation.limit}
                                         editable={!disabled}
-                                        onChangeValue={value => state.setWalletLimit(key, value)}
+                                        onChangeValue={(value) => state.setWalletLimit(key, value)}
                                     />
                                 </View>
                             )}
@@ -153,60 +181,65 @@ function CardSection({
 }) {
     const virtual = kind === 'virtualCard';
     const card = draft[kind];
-    const label = virtual ? 'Sanal Kart' : 'Kart';
+    const label = virtual ? t('permissions.virtualTab') : t('permissions.card');
 
     return (
         <View style={styles.section}>
             <CardSummary child={child} virtual={virtual} active={saved[kind].active}/>
 
             <View style={styles.limitSection}>
-                <Text size={11} weight="semibold">{label} Harcama Limiti</Text>
+                <Text size={11} weight="semibold">
+                    {t('permissions.spendingLimit', {label})}
+                </Text>
                 <MoneyInput
-                    accessibilityLabel={`${label} harcama limiti`}
-                    label="Alışveriş Limiti (Aylık)"
+                    accessibilityLabel={t('permissions.cardLimitSuffix', {label})}
+                    label={t('permissions.shoppingLimit')}
                     value={card.spendingLimit}
                     editable={!disabled && card.active}
-                    onChangeValue={value => state.setCardLimit(kind, value)}
+                    onChangeValue={(value) => state.setCardLimit(kind, value)}
                 />
             </View>
 
             <View style={styles.sectionHeading}>
-                <Text size={12}
-                      weight="bold">{virtual ? 'Sanal Kart Kullanım İşlem Yetkileri' : 'Kliq Kart Kullanım İşlem Yetkileri'}</Text>
+                <Text size={12} weight="bold">
+                    {virtual ? t('permissions.virtualUsage') : t('permissions.physicalUsage')}
+                </Text>
             </View>
             <View style={styles.settingCard}>
                 <PermissionRow
-                    label="İnternet üzerinden alışveriş"
+                    label={t('permissions.internetShopping')}
                     value={card.internetShopping}
                     disabled={disabled}
-                    onChange={value => state.toggleCard(kind, 'internetShopping', value)}
+                    onChange={(value) => state.toggleCard(kind, 'internetShopping', value)}
                 />
                 <PermissionRow
-                    label="Yurt dışı kullanım"
+                    label={t('permissions.internationalUse')}
                     value={card.internationalUse}
                     disabled={disabled}
-                    onChange={value => state.toggleCard(kind, 'internationalUse', value)}
+                    onChange={(value) => state.toggleCard(kind, 'internationalUse', value)}
                 />
                 <PermissionRow
-                    label="Aktif / Pasif"
+                    label={t('permissions.activePassive')}
                     value={card.active}
                     disabled={disabled}
-                    onChange={value => state.toggleCard(kind, 'active', value)}
+                    onChange={(value) => state.toggleCard(kind, 'active', value)}
                 />
-                {!virtual && <>
-                    <PermissionRow
-                        label="Temassız işlem"
-                        value={draft.physicalCard.contactless}
-                        disabled={disabled}
-                        onChange={value => state.toggleCard('physicalCard', 'contactless', value)}
-                    />
-                    <PermissionRow
-                        label="Para çekme"
-                        value={draft.physicalCard.cashWithdrawal}
-                        disabled={disabled}
-                        onChange={value => state.toggleCard('physicalCard', 'cashWithdrawal', value)}
-                    />
-                </>}
+                {!virtual && (
+                    <>
+                        <PermissionRow
+                            label={t('permissions.contactless')}
+                            value={draft.physicalCard.contactless}
+                            disabled={disabled}
+                            onChange={(value) => state.toggleCard('physicalCard', 'contactless', value)}
+                        />
+                        <PermissionRow
+                            label={t('permissions.cashWithdrawal')}
+                            value={draft.physicalCard.cashWithdrawal}
+                            disabled={disabled}
+                            onChange={(value) => state.toggleCard('physicalCard', 'cashWithdrawal', value)}
+                        />
+                    </>
+                )}
             </View>
         </View>
     );
@@ -223,10 +256,10 @@ export default function PermissionsScreen() {
 
     return (
         <Screen
-            title="Limit ve Yetki İşlemleri"
-            footer={(
+            title={t('permissions.screenTitle')}
+            footer={
                 <Button
-                    label="Kart Ayarlarını Güncelle"
+                    label={t('permissions.update')}
                     loading={state.saving}
                     disabled={!state.dirty || busy}
                     onPress={() => void state.save()}
@@ -234,10 +267,10 @@ export default function PermissionsScreen() {
                     textStyle={{
                         fontSize: 13,
                         fontFamily: theme.fonts.semibold,
-                        color: state.dirty ? theme.colors.ink : theme.colors.subtle
+                        color: state.dirty ? theme.colors.ink : theme.colors.subtle,
                     }}
                 />
-            )}
+            }
         >
             {busy || state.error ? (
                 <AsyncState error={state.error} retry={state.retry}/>
@@ -245,7 +278,7 @@ export default function PermissionsScreen() {
                 <>
                     <ScrollView contentContainerStyle={styles.content}>
                         <View style={styles.tabs} accessibilityRole="tablist">
-                            {tabs.map(item => {
+                            {tabs.map((item) => {
                                 const selected = item.key === tab;
                                 return (
                                     <Pressable
@@ -255,9 +288,12 @@ export default function PermissionsScreen() {
                                         accessibilityRole="tab"
                                         accessibilityState={{selected}}
                                     >
-                                        <Text size={11} weight={selected ? 'bold' : 'semibold'}
-                                              color={theme.colors.ink}>
-                                            {item.label}
+                                        <Text
+                                            size={11}
+                                            weight={selected ? 'bold' : 'semibold'}
+                                            color={theme.colors.ink}
+                                        >
+                                            {t(item.labelKey)}
                                         </Text>
                                     </Pressable>
                                 );
@@ -276,15 +312,21 @@ export default function PermissionsScreen() {
                                 disabled={state.saving}
                             />
                         )}
-                        {!!state.saveError &&
-                            <Text style={styles.error} size={12} accessibilityRole="alert">{state.saveError}</Text>}
-                        {!!childResource.error && tab !== 'wallet' &&
-                            <Text style={styles.error} size={11}>{childResource.error}</Text>}
+                        {!!state.saveError && (
+                            <Text style={styles.error} size={12} accessibilityRole="alert">
+                                {state.saveError}
+                            </Text>
+                        )}
+                        {!!childResource.error && tab !== 'wallet' && (
+                            <Text style={styles.error} size={11}>
+                                {childResource.error}
+                            </Text>
+                        )}
                     </ScrollView>
                     <Snackbar
                         visible={state.toast}
-                        title="Kart ayarları güncellendi"
-                        description="Değişiklikler başarıyla kaydedildi."
+                        title={t('permissions.updated')}
+                        description={t('permissions.saved')}
                         onClose={() => state.dismissToast()}
                     />
                 </>

@@ -1,3 +1,4 @@
+import {theme} from '../theme';
 import {StyleSheet} from 'react-native';
 
 export const styles = StyleSheet.create({
@@ -8,13 +9,13 @@ export const styles = StyleSheet.create({
         right: 16,
         height: 55,
         borderRadius: 8,
-        backgroundColor: '#40FFB4',
+        backgroundColor: theme.colors.mint,
         paddingHorizontal: 14,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 10,
         elevation: 6,
-        shadowColor: '#222B45',
+        shadowColor: theme.colors.ink,
         shadowOpacity: 0.12,
         shadowRadius: 4,
         shadowOffset: {width: 0, height: 2},

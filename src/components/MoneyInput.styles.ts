@@ -12,7 +12,7 @@ export const moneyInputStyles = StyleSheet.create({
         position: 'relative',
         minHeight: 55,
         borderWidth: 1,
-        borderColor: '#9A9EAA',
+        borderColor: theme.colors.mutedBorder,
         borderRadius: 12,
         backgroundColor: theme.colors.white,
         justifyContent: 'center',

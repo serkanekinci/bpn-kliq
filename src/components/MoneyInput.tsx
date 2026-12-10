@@ -21,7 +21,12 @@ function parseMoney(value: string): string {
     const decimalIndex = commaIndex >= 0 ? commaIndex : dotIndex;
     const hasDecimal = decimalIndex >= 0 && cleaned.length - decimalIndex - 1 <= 2;
     const integerPart = (hasDecimal ? cleaned.slice(0, decimalIndex) : cleaned).replace(/\D/g, '');
-    const fractionPart = hasDecimal ? cleaned.slice(decimalIndex + 1).replace(/\D/g, '').slice(0, 2) : '';
+    const fractionPart = hasDecimal
+        ? cleaned
+            .slice(decimalIndex + 1)
+            .replace(/\D/g, '')
+            .slice(0, 2)
+        : '';
     const integer = integerPart.replace(/^0+(?=\d)/, '');
     return hasDecimal && fractionPart ? `${integer || '0'}.${fractionPart}` : integer;
 }
@@ -54,7 +59,9 @@ export function MoneyInput({
     return (
         <View style={[styles.container, !editable && styles.disabled, style]}>
             <View style={[styles.field, focused && styles.focused]}>
-                <Text size={10} color={theme.colors.muted} style={styles.label}>{label}</Text>
+                <Text size={10} color={theme.colors.muted} style={styles.label}>
+                    {label}
+                </Text>
                 <Input
                     value={text}
                     editable={editable}

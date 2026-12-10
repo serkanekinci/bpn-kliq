@@ -18,28 +18,37 @@ export function usePermissions(childId: string) {
     const draft = draftsByChild[childId] ?? resource.data;
     const saved = savedByChild[childId] ?? resource.data;
 
-    const updateDraft = useCallback((update: (current: PermissionState) => PermissionState) => {
-        setDraftsByChild(current => {
-            const base = current[childId] ?? resource.data;
-            if (!base) return current;
-            return {...current, [childId]: update(clonePermissionState(base))};
-        });
-    }, [childId, resource.data]);
+    const updateDraft = useCallback(
+        (update: (current: PermissionState) => PermissionState) => {
+            setDraftsByChild((current) => {
+                const base = current[childId] ?? resource.data;
+                if (!base) return current;
+                return {...current, [childId]: update(clonePermissionState(base))};
+            });
+        },
+        [childId, resource.data],
+    );
 
     const toggleWallet = (key: WalletKey, enabled: boolean) => {
-        updateDraft(current => ({...current, wallet: {...current.wallet, [key]: {...current.wallet[key], enabled}}}));
+        updateDraft((current) => ({
+            ...current,
+            wallet: {...current.wallet, [key]: {...current.wallet[key], enabled}},
+        }));
     };
 
     const setWalletLimit = (key: WalletKey, limit: string) => {
-        updateDraft(current => ({...current, wallet: {...current.wallet, [key]: {...current.wallet[key], limit}}}));
+        updateDraft((current) => ({
+            ...current,
+            wallet: {...current.wallet, [key]: {...current.wallet[key], limit}},
+        }));
     };
 
     const toggleCard = (kind: 'physicalCard' | 'virtualCard', key: CardKey, enabled: boolean) => {
-        updateDraft(current => ({...current, [kind]: {...current[kind], [key]: enabled}}));
+        updateDraft((current) => ({...current, [kind]: {...current[kind], [key]: enabled}}));
     };
 
     const setCardLimit = (kind: 'physicalCard' | 'virtualCard', limit: string) => {
-        updateDraft(current => ({...current, [kind]: {...current[kind], spendingLimit: limit}}));
+        updateDraft((current) => ({...current, [kind]: {...current[kind], spendingLimit: limit}}));
     };
 
     const save = async () => {
@@ -50,8 +59,8 @@ export function usePermissions(childId: string) {
         try {
             const result = await familyService.savePermissions(childId, draft);
             const savedState = clonePermissionState(result);
-            setSavedByChild(current => ({...current, [childId]: savedState}));
-            setDraftsByChild(current => ({...current, [childId]: clonePermissionState(savedState)}));
+            setSavedByChild((current) => ({...current, [childId]: savedState}));
+            setDraftsByChild((current) => ({...current, [childId]: clonePermissionState(savedState)}));
             setToast(true);
         } catch (reason) {
             setSaveError(reason instanceof Error ? reason.message : 'Kaydedilemedi.');
