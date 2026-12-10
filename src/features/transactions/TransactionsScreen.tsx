@@ -14,6 +14,7 @@ import {useResource} from '../../hooks/useResource';
 import {theme} from '../../theme';
 import {styles} from './TransactionsScreen.styles';
 import {t} from '../../locales';
+import {iconForTransaction, transactionKind} from './transactionPresentation';
 
 const filters = [
     {key: 'ALL', labelKey: 'transactions.filterAll'},
@@ -24,25 +25,6 @@ const filters = [
 ] as const;
 type FilterKey = (typeof filters)[number]['key'];
 type AppliedFilters = { filter: FilterKey; filterSelected: boolean; start: string; end: string };
-const transactionKind = (item: Transaction): 'BANK_LOAD' | 'INCOMING' | 'OUTGOING' | 'CARD' => {
-    const details = `${item.title} ${item.category}`.toLocaleLowerCase('tr-TR');
-    if (details.includes('garanti') || details.includes('bankadan') || details.includes('banka'))
-        return 'BANK_LOAD';
-    if (item.type === 'INCOME') return 'INCOMING';
-    if (['POS_CONTACTLESS', 'POS_CHIP', 'E_COMMERCE', 'MOBILE_APP'].includes(item.channel))
-        return 'CARD';
-    return 'OUTGOING';
-};
-const iconForTransaction = (item: Transaction): keyof typeof transactionIcons => {
-    const kind = transactionKind(item);
-    return kind === 'BANK_LOAD'
-        ? 'garanti'
-        : kind === 'INCOMING'
-            ? 'incoming'
-            : kind === 'CARD'
-                ? 'card'
-                : 'outgoing';
-};
 const labelForTransaction = (item: Transaction) => {
     const kind = transactionKind(item);
     return kind === 'BANK_LOAD'
@@ -185,7 +167,11 @@ export default function TransactionsScreen() {
                                 onPress={() =>
                                     router.push({
                                         pathname: '/family/[id]/transaction/[transactionId]',
-                                        params: {id, transactionId: item.id},
+                                        params: {
+                                            id,
+                                            transactionId: item.id,
+                                            icon: iconForTransaction(item),
+                                        },
                                     })
                                 }
                             >

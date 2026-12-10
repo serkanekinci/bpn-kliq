@@ -4,4 +4,6 @@ export {operationIcons} from '../assets/operationIcons';
 export {tabIcons} from '../assets/tabIcons';
 export {transactionIcons} from '../assets/transactionIcons';
 export {kliqBadgeMark} from '../assets/kliqBadgeMark';
+export {kliqWordmarkSvg} from '../assets/kliqWordmark';
+export {fastWordmarkSvg} from '../assets/fastWordmark';
 export {familyEmptyAssets} from '../assets/familyEmpty';

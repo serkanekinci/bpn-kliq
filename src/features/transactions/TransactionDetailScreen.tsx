@@ -1,15 +1,19 @@
 import {useCallback, useState} from 'react';
-import {useLocalSearchParams} from 'expo-router';
+import {router, useLocalSearchParams} from 'expo-router';
 import {Screen} from '../../components/Screen';
 import {Button} from '../../components/Button';
 import {Dialog} from '../../components/Dialog';
 import {AsyncState} from '../../components/AsyncState';
-import {ScrollView, Text, View} from '../../components/ui';
+import {Pressable, ScrollView, Text, View} from '../../components/ui';
 import {familyService} from '../../services/familyService';
 import {useResource} from '../../hooks/useResource';
 import {styles} from './TransactionDetailScreen.styles';
 import {theme} from '../../theme';
 import {t} from '../../locales';
+import {Icon} from '../../components/Icon';
+import {SvgXml} from 'react-native-svg';
+import {fastWordmarkSvg, kliqWordmarkSvg, transactionIcons} from '../../components/icons';
+import {iconForTransaction, type TransactionIconName} from './transactionPresentation';
 
 const categoryName = (category: string) => {
     const key = category.includes('Dijital')
@@ -41,7 +45,11 @@ const channelName = (channel: string) =>
         ATM_QR: t('transactions.atm'),
     })[channel] ?? channel;
 export default function TransactionDetailScreen() {
-    const {id, transactionId} = useLocalSearchParams<{ id: string; transactionId: string }>();
+    const {id, transactionId, icon} = useLocalSearchParams<{
+        id: string;
+        transactionId: string;
+        icon?: string;
+    }>();
     const {data, loading, error, retry} = useResource(
         useCallback(async () => {
             const transactions = await familyService.transactions(id);
@@ -53,6 +61,13 @@ export default function TransactionDetailScreen() {
     const [receipt, setReceipt] = useState(false);
     const repeatable = data?.channel === 'FAST_TRANSFER' && data.amount < 0;
     const outgoing = data?.amount !== undefined && data.amount < 0;
+    const routeIcon = Array.isArray(icon) ? icon[0] : icon;
+    const transactionIconName: TransactionIconName =
+        routeIcon && routeIcon in transactionIcons
+            ? (routeIcon as TransactionIconName)
+            : data
+                ? iconForTransaction(data)
+                : 'outgoing';
     const recipientName = data?.title.includes(' - ')
         ? data.title.split(' - ')[0]
         : (data?.title ?? t('transactions.defaultRecipient'));
@@ -90,31 +105,34 @@ export default function TransactionDetailScreen() {
     return (
         <Screen
             title={t('transactions.detailTitle')}
+            headerRight={
+                <Pressable
+                    accessibilityLabel="Ana sayfaya dön"
+                    onPress={() => router.replace('/')}
+                    style={styles.homeButton}
+                >
+                    <Icon name="home" size={24}/>
+                </Pressable>
+            }
             footer={
                 data && (
                     <>
-                        <Button label={t('transactions.receipt')} onPress={() => setReceipt(true)}/>
+                        <Button
+                            label={t('transactions.receipt')}
+                            onPress={() => setReceipt(true)}
+                            textStyle={styles.actionText}
+                        />
                         {repeatable && (
                             <Button
                                 label={t('transactions.repeat')}
                                 variant="outline"
                                 onPress={() => setReceipt(true)}
+                                textStyle={styles.actionText}
                             />
                         )}
                         <View style={styles.brandFooter}>
-                            <View style={styles.kliqLogo}>
-                                <Text weight="bold" size={15} color={theme.colors.ink}>
-                                    Kliq
-                                </Text>
-                            </View>
-                            <View style={styles.fastLogo}>
-                                <Text weight="bold" size={16} color={theme.colors.transactionBlue}>
-                                    fast
-                                </Text>
-                                <Text size={7} color={theme.colors.muted} style={styles.legal}>
-                                    {t('transactions.fastDisclosure')}
-                                </Text>
-                            </View>
+                            <SvgXml xml={kliqWordmarkSvg} width={62} height={21}/>
+                            <SvgXml xml={fastWordmarkSvg} width={48} height={35}/>
                         </View>
                     </>
                 )
@@ -125,38 +143,48 @@ export default function TransactionDetailScreen() {
             ) : (
                 data && (
                     <ScrollView contentContainerStyle={styles.content}>
-                        <View style={styles.summary}>
-                            <Text size={11} color={theme.colors.muted}>
-                                {data.channel === 'FAST_TRANSFER'
-                                    ? t('transactions.channelFast')
-                                    : categoryName(data.category)}
-                            </Text>
-                            <Text weight="bold" size={16}>
-                                {data.title}
-                            </Text>
-                            <Text size={12} color={theme.colors.muted}>
-                                {outgoing ? t('transactions.outgoingTransfer') : t('transactions.incomingTransfer')}
-                            </Text>
-                        </View>
-                        <View style={styles.details}>
-                            {rows.map(([label, value]) => (
-                                <View key={label} style={styles.row}>
-                                    <Text size={10} color={theme.colors.muted} style={styles.label}>
-                                        {label}
+                        <View style={styles.transactionCard}>
+                            <View style={styles.summary}>
+                                <SvgXml xml={transactionIcons[transactionIconName]} width={48} height={48}/>
+                                <View style={styles.summaryCopy}>
+                                    <Text size={14} weight="bold" color={theme.colors.ink}>
+                                        {data.channel === 'FAST_TRANSFER'
+                                            ? t('transactions.channelFast')
+                                            : categoryName(data.category)}
                                     </Text>
-                                    <Text size={11} weight="medium" style={styles.value}>
-                                        {value}
+                                    <Text size={12} color={theme.colors.muted}>
+                                        {outgoing
+                                            ? t('transactions.outgoingTransfer')
+                                            : t('transactions.incomingTransfer')}
                                     </Text>
                                 </View>
-                            ))}
-                        </View>
-                        <View style={styles.total}>
-                            <Text size={12} color={theme.colors.muted}>
-                                Toplam
-                            </Text>
-                            <Text size={18} weight="bold">
-                                {money(data.amount)}
-                            </Text>
+                            </View>
+                            <View style={styles.details}>
+                                {rows.map(([label, value], index) => (
+                                    <View
+                                        key={label}
+                                        style={[styles.row, index === rows.length - 1 && styles.lastRow]}
+                                    >
+                                        <Text size={10} color={theme.colors.ink} style={styles.label} numberOfLines={1}>
+                                            {label}
+                                        </Text>
+                                        <Text size={10} color={theme.colors.muted} style={styles.colon}>
+                                            :
+                                        </Text>
+                                        <Text size={10} weight="semibold" style={styles.value}>
+                                            {value}
+                                        </Text>
+                                    </View>
+                                ))}
+                            </View>
+                            <View style={styles.total}>
+                                <Text size={12} color={theme.colors.ink}>
+                                    {t('transactions.amount')}
+                                </Text>
+                                <Text size={18} weight="bold">
+                                    {money(data.amount)}
+                                </Text>
+                            </View>
                         </View>
                     </ScrollView>
                 )

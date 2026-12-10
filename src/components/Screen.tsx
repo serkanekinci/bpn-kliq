@@ -1,4 +1,4 @@
-import type {PropsWithChildren} from 'react';
+import type {PropsWithChildren, ReactNode} from 'react';
 import {StyleSheet} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {router} from 'expo-router';
@@ -11,7 +11,8 @@ export function Screen({
                            title,
                            children,
                            footer,
-                       }: PropsWithChildren<{ title: string; footer?: React.ReactNode }>) {
+                           headerRight,
+                       }: PropsWithChildren<{ title: string; footer?: ReactNode; headerRight?: ReactNode }>) {
     const insets = useSafeAreaInsets();
     return (
         <View style={[styles.root, {paddingTop: insets.top}]}>
@@ -26,6 +27,7 @@ export function Screen({
                 <Text weight="bold" size={17}>
                     {title}
                 </Text>
+                {headerRight && <View style={styles.headerRight}>{headerRight}</View>}
             </View>
             <View style={styles.body}>{children}</View>
             {footer && (
@@ -41,6 +43,7 @@ const styles = StyleSheet.create({
     root: {flex: 1, backgroundColor: theme.colors.canvas},
     header: {height: 60, justifyContent: 'center', alignItems: 'center'},
     back: {position: 'absolute', left: 12, padding: 12},
+    headerRight: {position: 'absolute', right: 12, padding: 12},
     body: {flex: 1},
     footer: {paddingHorizontal: 24, paddingTop: 12, gap: 12},
 });
