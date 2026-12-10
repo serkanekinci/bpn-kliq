@@ -18,6 +18,9 @@ export default function ChildScreen() {
     const {id} = useLocalSearchParams<{ id: string }>();
     const [avatarFailed, setAvatarFailed] = useState(false);
     const [notice, setNotice] = useState('');
+    const [confirmClose, setConfirmClose] = useState(false);
+    const [accountClosed, setAccountClosed] = useState(false);
+    const [closingAccount, setClosingAccount] = useState(false);
     const {data, error, loading, retry} = useResource(
         useCallback(() => familyService.child(id), [id]),
     );
@@ -48,7 +51,7 @@ export default function ChildScreen() {
                         variant="danger"
                         style={styles.closeButton}
                         textStyle={styles.closeButtonText}
-                        onPress={() => setNotice(t('family.closeAccountHelp'))}
+                        onPress={() => setConfirmClose(true)}
                     />
                 )
             }
@@ -128,6 +131,49 @@ export default function ChildScreen() {
                     </ScrollView>
                 )
             )}
+            <Dialog
+                visible={confirmClose}
+                title={t('family.closeAccountConfirmTitle')}
+                message={t('family.closeAccountConfirmMessage', {
+                    childName: data?.fullName ?? '',
+                })}
+                status="warning"
+                primaryLabel={t('family.closeAccount')}
+                primaryLoading={closingAccount}
+                onPrimary={() => {
+                    if (closingAccount || !id) return;
+                    setClosingAccount(true);
+                    void familyService
+                        .closeAccount(id)
+                        .then(() => {
+                            setConfirmClose(false);
+                            setAccountClosed(true);
+                        })
+                        .catch((reason) => {
+                            setConfirmClose(false);
+                            setNotice(
+                                reason instanceof Error
+                                    ? reason.message
+                                    : t('family.closeAccountError'),
+                            );
+                        })
+                        .finally(() => setClosingAccount(false));
+                }}
+                secondaryLabel={t('common.cancel')}
+                onSecondary={() => setConfirmClose(false)}
+                onClose={() => setConfirmClose(false)}
+            />
+            <Dialog
+                visible={accountClosed}
+                status="success"
+                title={t('family.closeAccountSuccessTitle')}
+                message={t('family.closeAccountSuccessMessage')}
+                primaryLabel={t('family.goHome')}
+                onPrimary={() => router.replace('/(tabs)')}
+                secondaryLabel={t('family.goToFamily')}
+                onSecondary={() => router.dismissTo('/family')}
+                onClose={() => router.dismissTo('/family')}
+            />
             <Dialog
                 visible={!!notice}
                 title={t('common.information')}

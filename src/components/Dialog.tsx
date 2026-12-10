@@ -13,6 +13,7 @@ type Props = {
     onClose: () => void;
     primaryLabel?: string;
     onPrimary?: () => void;
+    primaryLoading?: boolean;
     secondaryLabel?: string;
     onSecondary?: () => void;
     secondaryLoading?: boolean;
@@ -26,6 +27,7 @@ export function Dialog({
                            onClose,
                            primaryLabel = t('common.done'),
                            onPrimary = onClose,
+                           primaryLoading,
                            secondaryLabel,
                            onSecondary,
                            secondaryLoading,
@@ -54,7 +56,7 @@ export function Dialog({
                     <Text color={theme.colors.muted} style={styles.center}>
                         {message}
                     </Text>
-                    <Button label={primaryLabel} onPress={onPrimary}/>
+                    <Button label={primaryLabel} loading={primaryLoading} onPress={onPrimary}/>
                     {secondaryLabel && (
                         <Button
                             label={secondaryLabel}

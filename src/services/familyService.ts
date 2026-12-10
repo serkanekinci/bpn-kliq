@@ -23,9 +23,7 @@ const delay = () => new Promise<void>((resolve) => setTimeout(resolve, 250));
 // Identity numbers in this fixture are deterministic synthetic values for local flows.
 const registered = clone(childrenFixture.registeredChildren) as FamilyMember[];
 const candidateData = clone(childrenFixture.availableToAddChildren) as Candidate[];
-let emptyScenario = false;
-let scenarioChildren: FamilyMember[] = [];
-const activeChildren = () => (emptyScenario ? scenarioChildren : registered);
+const activeChildren = () => registered;
 const savedPermissions = new Map<string, PermissionSettings>();
 const sentReminders = new Map<string, { count: number; lastSentAt: string }>();
 export const candidates = candidateData;
@@ -71,11 +69,6 @@ function requireChild(id: string) {
 }
 
 export const familyService = {
-    isEmptyScenario: () => emptyScenario,
-    setEmptyScenario(enabled: boolean) {
-        if (enabled && !emptyScenario) scenarioChildren = [];
-        emptyScenario = enabled;
-    },
     async listChildren() {
         await delay();
         return clone(activeChildren());
@@ -83,6 +76,15 @@ export const familyService = {
     async child(id: string) {
         await delay();
         return clone(requireChild(id));
+    },
+    async closeAccount(childId: string) {
+        await delay();
+        const childIndex = activeChildren().findIndex((item) => item.id === childId);
+        if (childIndex < 0) throw new Error('Çocuk hesabı bulunamadı.');
+        const [removedChild] = activeChildren().splice(childIndex, 1);
+        savedPermissions.delete(childId);
+        sentReminders.delete(childId);
+        return clone(removedChild);
     },
     async sendReminder(childId: string) {
         await delay();

@@ -49,7 +49,6 @@ export const styles = StyleSheet.create({
         paddingVertical: 4,
         borderRadius: 4,
     },
-    scenarioToggle: {minHeight: 32, alignItems: 'center', justifyContent: 'center'},
     empty: {
         alignItems: 'center',
         backgroundColor: theme.colors.white,

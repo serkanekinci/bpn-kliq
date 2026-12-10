@@ -46,7 +46,6 @@ function MemberAvatar({member}: { member: FamilyMember }) {
 }
 
 export default function FamilyScreen() {
-    const [emptyScenario, setEmptyScenario] = useState(familyService.isEmptyScenario);
     const [pendingNotice, setPendingNotice] = useState(false);
     const [pendingMemberId, setPendingMemberId] = useState<string>();
     const [reminderSent, setReminderSent] = useState(false);
@@ -57,30 +56,11 @@ export default function FamilyScreen() {
         <Screen
             title={t('family.title')}
             footer={
-                <>
-                    <Pressable
-                        style={styles.scenarioToggle}
-                        disabled={loading}
-                        accessibilityLabel={
-                            emptyScenario ? t('family.showMockChildren') : t('family.showEmpty')
-                        }
-                        onPress={() => {
-                            const next = !emptyScenario;
-                            familyService.setEmptyScenario(next);
-                            setEmptyScenario(next);
-                            retry();
-                        }}
-                    >
-                        <Text size={12} weight="semibold" color={theme.colors.violet}>
-                            {emptyScenario ? t('family.showMockChildren') : t('family.showEmpty')}
-                        </Text>
-                    </Pressable>
-                    <Button
-                        label={t('family.add')}
-                        disabled={loading || (data?.length ?? 0) >= parent.maxAllowedChildren}
-                        onPress={() => router.push('/family/onboarding')}
-                    />
-                </>
+                <Button
+                    label={t('family.add')}
+                    disabled={loading || (data?.length ?? 0) >= parent.maxAllowedChildren}
+                    onPress={() => router.push('/family/onboarding')}
+                />
             }
         >
             {loading || error ? (

@@ -59,8 +59,6 @@ export const tr = {
         addMember: 'Aile Üyesi Ekle',
         sendInvite: 'Davet Gönder',
         pending: 'Onay Bekliyor',
-        showMockChildren: 'Mock çocukları göster',
-        showEmpty: 'Çocuksuz görünümü göster',
         pendingInfo: 'Üyelik süreci aktifleştirildiğinde detayları görebilirsin.',
         reminder: 'Hatırlatma Gönder',
         reminderSent: 'Hatırlatma gönderildi',
@@ -83,13 +81,17 @@ export const tr = {
         lostCard: 'Fiziki Kart Kayıp / Çalıntı / İptal',
         virtualCardCancel: 'Sanal Kart İptal',
         closeAccount: 'Hesabı Kapat',
+        closeAccountConfirmTitle: 'Hesabı kapatmak istiyor musun?',
+        closeAccountConfirmMessage:
+            '{childName} adlı aile üyesinin hesabı kapatılacak ve Kliq Ailem listesinden kaldırılacak. Bu işlem uygulama oturumu boyunca geçerli olacak.',
+        closeAccountSuccessTitle: 'Hesap Kapatıldı',
+        closeAccountSuccessMessage: 'Nasıl devam etmek istersin?',
+        closeAccountError: 'Hesap kapatılamadı. Lütfen tekrar dene.',
         sendMoneyNow: 'Hemen Para Gönder',
         sendMoneyDemo:
             'Hemen Para Gönder akışı bu demo kapsamında bilgilendirme ekranıyla gösteriliyor.',
         lostCardHelp: 'Fiziki kart işlemin için Kliq müşteri hizmetleriyle iletişime geçebilirsin.',
         virtualCardDemo: 'Sanal kart iptal talebin alınabilir. Bu demo akışında işlem tamamlanmıyor.',
-        closeAccountHelp:
-            'Hesap kapatma talebin için Kliq müşteri hizmetleriyle iletişime geçebilirsin.',
         addSuccessTitle: 'Tebrikler',
         addSuccessMessage: 'Kliq Aileme üye ekleme talebin başarıyla alındı.',
         addDuplicateTitle: 'Aile Üyesi Eklenemedi',
