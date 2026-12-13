@@ -1,1 +1,1 @@
-export { default } from '../../../features/transactions/TransactionsScreen';
+export {default} from '@/features/transactions/TransactionsScreen';

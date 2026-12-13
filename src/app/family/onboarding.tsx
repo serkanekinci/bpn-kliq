@@ -1,1 +1,1 @@
-export {default} from '../../features/family/OnboardingScreen';
+export {default} from '@/features/family/OnboardingScreen';

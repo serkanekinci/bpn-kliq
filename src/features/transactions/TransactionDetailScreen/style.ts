@@ -1,0 +1,66 @@
+import {StyleSheet} from 'react-native';
+import {theme} from '@/theme';
+
+export const styles = StyleSheet.create({
+    content: {
+        paddingHorizontal: 24,
+        paddingTop: 24,
+        paddingBottom: 18,
+        gap: 12,
+    },
+    homeButton: {padding: 0},
+    actionText: {fontSize: theme.sizes.lg, fontFamily: theme.fonts.bold},
+    transactionCard: {
+        backgroundColor: theme.colors.white,
+        borderRadius: 8,
+        paddingTop: 24,
+        paddingBottom: 24,
+    },
+    summary: {
+        marginHorizontal: 24,
+        minHeight: 72,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        backgroundColor: theme.colors.expenseSurface,
+        paddingHorizontal: 12,
+        paddingVertical: 12,
+        borderRadius: 12,
+    },
+    summaryCopy: {flex: 1, gap: 2},
+    details: {
+        marginTop: 20,
+        paddingHorizontal: 24,
+        paddingVertical: 5,
+        gap: 0,
+    },
+    row: {
+        minHeight: 24,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 4,
+        paddingVertical: 3,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: theme.colors.divider,
+    },
+    lastRow: {borderBottomWidth: 0},
+    label: {width: '44%'},
+    colon: {width: 6},
+    value: {flex: 1, textAlign: 'right', color: theme.colors.ink},
+    total: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginTop: 14,
+        paddingHorizontal: 24,
+    },
+    brandFooter: {
+        width: '100%',
+        height: 35,
+        marginTop: 2,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+    },
+});

@@ -1,1 +1,1 @@
-export { default } from '../../features/cards/CardsScreen';
+export {default} from '@/features/cards/CardsScreen';

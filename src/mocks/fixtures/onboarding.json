@@ -1,0 +1,28 @@
+{
+  "slides": [
+    {
+      "id": "slide_1",
+      "step": 1,
+      "illustrationKey": "onboarding_family_1",
+      "highlightBox": {
+        "icon": "shield-check"
+      }
+    },
+    {
+      "id": "slide_2",
+      "step": 2,
+      "illustrationKey": "onboarding_tracking_2",
+      "highlightBox": {
+        "icon": "bell-ring"
+      }
+    },
+    {
+      "id": "slide_3",
+      "step": 3,
+      "illustrationKey": "onboarding_permissions_3",
+      "highlightBox": {
+        "icon": "sliders"
+      }
+    }
+  ]
+}

@@ -1,1 +1,1 @@
-export { default } from '../../features/operations/OperationsScreen';
+export {default} from '@/features/operations/OperationsScreen';

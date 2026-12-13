@@ -1,0 +1,16 @@
+{
+  "perm_account_active": true,
+  "perm_money_transfer": false,
+  "perm_qr_operations": true,
+  "perm_bill_payment": true,
+  "perm_parent_approval_mode": true,
+  "perm_card_active": true,
+  "perm_domestic_pos": true,
+  "perm_contactless": true,
+  "perm_ecommerce": false,
+  "perm_atm_withdraw": true,
+  "perm_international": false,
+  "perm_virtual_card_active": false,
+  "perm_virtual_international": false,
+  "perm_virtual_ecommerce": false
+}

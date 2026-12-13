@@ -1,7 +1,7 @@
 # Kliq Ailem
 
 Expo ve React Native ile geliştirilen Kliq Ailem mobil uygulaması. Uygulama ekranları Figma tasarımı temel alınarak
-hazırlanmış; akışlar ve senaryolar proje ile birlikte verilen `src/data` altındaki mock verilerle çalışacak şekilde
+hazırlanmış; akışlar ve senaryolar `src/mocks/fixtures` altındaki mock verilerle çalışacak şekilde
 uyarlanmıştır.
 
 ## Tasarım ve mock-data uyarlamaları
@@ -14,7 +14,8 @@ da çalışması sağlandı. Tespit edilen farklar ve uygulanan çözümler:
 
 **Tasarım:** “Kliq Ailem'e Ekle” butonu doğrudan aile üyesi ekleme formunu açıyor.
 
-**Mock-data:** `src/data/onboarding.json`, aile üyesi ekleme öncesinde üç adımlı bir bilgilendirme akışı tanımlıyor.
+**Mock-data:** `src/mocks/fixtures/onboarding.json`, aile üyesi ekleme öncesinde üç adımlı bir bilgilendirme akışı
+tanımlıyor.
 
 **Çözüm:** Buton önce onboarding ekranını açıyor. Kullanıcı adımları tamamladıktan sonra telefon ve TCKN alanlarının
 bulunduğu üye ekleme formuna geçiyor. Böylece mock-data'daki akış kullanılıyor ve tasarımdaki üye ekleme ekranı akışın
@@ -24,8 +25,9 @@ son adımı olarak korunuyor.
 
 **Tasarım:** Form ve başarılı ekleme durumu gösterilmiş; diğer doğrulama senaryoları kapsamlı biçimde belirtilmemiş.
 
-**Mock-data:** `src/data/children.json` içindeki `availableToAddChildren` listesi, `verificationScenario` ve
-`expectedModal` alanlarıyla başarılı ekleme, muvafakatname/kontrat hatası ve yaş sınırı durumlarını tanımlıyor.
+**Mock-data:** `src/mocks/fixtures/children.json` içindeki `verificationScenario` alanı başarılı ekleme,
+muvafakatname hatası ve yaş sınırı durumlarını tanımlıyor. Servis sonucu döndürüyor, `InviteDialog` metinleri sözlükten
+alıyor.
 
 **Çözüm:** Girilen TCKN mock listedeki adaylarla karşılaştırılıyor; sonuç ve modal içeriği ilgili adayın senaryosuna
 göre belirleniyor. TCKN eşleşmeyen adaylar için de başarısız sonuç akışı eklendi. Türkiye telefon numarası 10 hane, TCKN
@@ -49,26 +51,34 @@ başlangıç verisine döner.
 “İşlem ara” alanı ve filtre ikonu yer alıyor.
 
 **Uygulama kararı:** “İşlem ara” alanı ve yanındaki filtre ikonu mevcut ekrana eklenmedi; işlem listesi tasarımdaki
-işlem tipi ve tarih filtreleri üzerinden çalışıyor.
+işlem tipi ve tarih filtreleri üzerinden çalışıyor. Filtreler işlem türüyle doğrudan eşleşir.
+Liste, detay, dekont ve tarih filtresi aynı ISO zamanı cihazın yerel saatine dönüştürür.
 
 ### 5. Limit ve yetki işlemleri
 
 **Tasarım ve mock-data farkı:** Figma; cüzdan, fiziksel kart ve sanal kart bölümlerinin yerleşimini ve görsel
-davranışını tanımlıyor. `src/data/permissions.json` ise bu alanlara ait yetki adlarını, başlangıç durumlarını ve
-bağımlılıkları sağlıyor; içerik ve gruplama tasarımla birebir örtüşmüyor.
+davranışını tanımlıyor. `src/mocks/fixtures/permissions.json` başlangıç değerlerini, `src/constants/permissions.ts`
+yetki gruplarını, bağımlılıkları ve onay gerektiren işlemleri tanımlar. Metinler `src/locales` altında tutulur.
 
 **Çözüm:** Tasarımdaki ekran hiyerarşisi korunarak mock-data yetkileri uygun bölümlere yerleştirildi. Cüzdan
 limitlerinin altına hesap işlem yetkileri eklendi; fiziksel kart yetkileri fiziksel kart bölümünde gösterildi ve sanal
 kart yetkileri sanal kart akışına uyarlandı. İlk değerler JSON'dan okunuyor. Değişiklikler taslak olarak tutuluyor;
 kullanıcı “Güncelle” ile kaydettiğinde aile üyesi ekleme akışındaki gibi uygulama oturumu boyunca saklanıyor.
 Kaydedilmemiş değişiklikler iptal edildiğinde veya sekme değiştirildiğinde önceki kayıtlı değerlere dönüyor.
+Arka planda yenileme sırasında değişmiş taslak korunur.
+
+### Tutar girişi
+
+`Money` tutarları tam sayı kuruş olarak taşır. Türkçe girişte `1.234,50` → `123450` kuruş.
+Negatif limitler, belirsiz ayraçlar ve ikiden fazla ondalık basamak reddedilir. Geçersiz giriş düzeltilene
+kadar kaydetme devre dışı kalır.
 
 ## Mock-data kaynakları
 
-- `src/data/children.json`: Kayıtlı çocuklar ve eklenebilir adayların doğrulama senaryoları
-- `src/data/onboarding.json`: Aile üyesi ekleme öncesi bilgilendirme adımları
-- `src/data/permissions.json`: Hesap, fiziksel kart ve sanal kart yetkileri ile başlangıç durumları
-- `src/data/transactions.json`: Hesap hareketleri listesi ve işlem detaylarında kullanılan örnek işlem verileri
+- `src/mocks/fixtures/children.json`: Kayıtlı çocuklar ve eklenebilir adayların doğrulama senaryoları
+- `src/mocks/fixtures/onboarding.json`: Aile üyesi ekleme öncesi bilgilendirme adımları
+- `src/mocks/fixtures/permissions.json`: Hesap, fiziksel kart ve sanal kart yetkileri ile başlangıç durumları
+- `src/mocks/fixtures/transactions.ts`: Üyeye göre işlem listeleri, işlem türü ve kategori kodları
 
 ## Geliştirme
 
@@ -80,7 +90,8 @@ Kaydedilmemiş değişiklikler iptal edildiğinde veya sekme değiştirildiğind
 - **Urbanist:** Tasarımdaki yazı karakteri; Expo Google Fonts üzerinden yükleniyor.
 - **React Native SVG:** Tasarıma özel ikonlar, logolar ve illüstrasyonlar.
 - **Tarih seçici:** `@react-native-community/datetimepicker` ile tarih filtreleme.
-- **Yerelleştirme:** `src/locales` altında Türkçe ve İngilizce sözlükler; uygulamanın varsayılan dili Türkçe.
+- **Yerelleştirme:** Varsayılan dil Türkçe. Ana ekrandaki profil simgesinden oturum için İngilizce veya Türkçe
+  seçilebilir.
 
 ### Proje yapısı
 
@@ -88,18 +99,40 @@ Kaydedilmemiş değişiklikler iptal edildiğinde veya sekme değiştirildiğind
 src/
 ├── app/          # Expo Router ekran rotaları ve sekme düzeni
 ├── assets/       # SVG tabanlı ikonlar, logolar ve illüstrasyonlar
-├── components/   # Ortak bileşenler ve özelleştirilmiş React Native UI bileşenleri
-├── data/         # Uygulamanın mock verileri (JSON ve TypeScript)
-├── features/     # Özellik bazlı ekranlar ve ilgili stiller
-├── hooks/        # Paylaşılan React hook'ları
+├── components/   # Ortak bileşenler ve genel form alanları
+├── constants/    # Yetki tanımları ve bağımlılıklar
+├── features/     # Ekranlar, ekrana özel bileşenler ve stilleri
+├── hooks/        # Veri yükleme, form ve durum yönetimi hook'ları
 ├── locales/      # Türkçe ve İngilizce metin sözlükleri
-├── services/     # Mock-data üzerinden çalışan uygulama servisleri
-├── theme/        # Renk, tipografi ve ortak tasarım değerleri
-└── types/        # Paylaşılan TypeScript tipleri
+├── mocks/        # Örnek veriler ve oturum boyunca paylaşılan bellek içi kayıtlar
+├── reducers/     # Yetki düzenleyicisinin durum geçişleri
+├── services/     # Aile, yetki ve işlem servisleri
+├── theme/        # Renkler, fontlar ve yazı boyutları
+├── types/        # Paylaşılan veri tipleri
+└── utils/        # Doğrulama, biçimlendirme ve iş kuralları
 ```
 
-Ekran bileşenleri `src/features` altında özelliklerine göre gruplanır; ekran stilleri ilgili ekranın ayrı `.styles.ts`
-dosyasında tutulur. Ortak arayüz parçaları `src/components` içinden paylaşılır.
+- **Ortak bileşen:** `src/components/MemberAvatar/` içinde `index.tsx` ve `style.ts` bulunur. Özel stili
+  olmayan basit bileşenlerde yalnızca `index.tsx` yeterlidir.
+  Bir bileşenin kendi yardımcıları da aynı klasörde kalır (örneğin `PhoneField/CountryPicker.tsx`).
+- **Ekrana özel bileşen:** `src/features/family/FamilyScreen/EmptyFamily.tsx` yalnızca bu ekranda kullanılır.
+  `index.tsx` ile aynı `style.ts` dosyasını paylaşır.
+- Ortak bileşenler, hook'lar ve servisler `src/features` içinden dosya almaz.
+
+### Stil değerleri
+
+`@/theme` üzerinden `theme.colors`, `theme.fonts` ve `theme.sizes` kullanılır.
+`Text` standart boyutları (`<Text size="sm" weight="bold">`) ve sayısal değerleri (`<Text size={13}>`) kabul eder.
+Varsayılan boyut `md` (14), yazı kalınlığı `medium`. Boşluk, köşe yarıçapı ve gölge gibi değerler
+ilgili bileşenin veya ekranın `style.ts` dosyasında tanımlanır.
+
+### Doğrulama
+
+```sh
+npx tsc --noEmit
+npm run lint
+npm run format:check
+```
 
 ### Çalıştırma
 

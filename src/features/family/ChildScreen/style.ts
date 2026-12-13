@@ -1,0 +1,66 @@
+import {StyleSheet} from 'react-native';
+import {theme} from '@/theme';
+
+export const styles = StyleSheet.create({
+    content: {
+        paddingHorizontal: 24,
+        paddingTop: 12,
+        paddingBottom: 24,
+        gap: 24,
+    },
+    accountCard: {
+        backgroundColor: theme.colors.white,
+        borderRadius: 12,
+        padding: 12,
+        shadowColor: theme.colors.ink,
+        shadowOpacity: 0.06,
+        shadowRadius: 7,
+        shadowOffset: {width: 0, height: 2},
+        elevation: 2,
+    },
+    mintPanel: {
+        minHeight: 72,
+        borderRadius: 8,
+        backgroundColor: theme.colors.mintSurface,
+        paddingHorizontal: 12,
+        paddingVertical: 9,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+    },
+    accountCopy: {flex: 1, gap: 4},
+    label: {color: theme.colors.ink, marginBottom: 8},
+    group: {
+        backgroundColor: theme.colors.white,
+        borderRadius: 12,
+        paddingHorizontal: 16,
+        overflow: 'hidden',
+        shadowColor: theme.colors.ink,
+        shadowOpacity: 0.05,
+        shadowRadius: 7,
+        shadowOffset: {width: 0, height: 2},
+        elevation: 2,
+    },
+    row: {
+        minHeight: 42,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 10,
+        backgroundColor: theme.colors.white,
+    },
+    rowLabel: {flex: 1},
+    financialRow: {minHeight: 48},
+    closeButton: {
+        minHeight: 52,
+        borderRadius: 12,
+        backgroundColor: 'transparent',
+        borderColor: theme.colors.dangerBorder,
+        borderWidth: 1,
+    },
+    closeButtonText: {
+        fontSize: theme.sizes.lg,
+        fontFamily: theme.fonts.bold,
+        color: theme.colors.dangerBorder,
+    },
+});

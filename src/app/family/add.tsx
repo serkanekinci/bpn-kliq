@@ -1,1 +1,1 @@
-export { default } from '../../features/family/AddChildScreen';
+export {default} from '@/features/family/AddChildScreen';
