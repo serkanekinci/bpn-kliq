@@ -6,6 +6,7 @@ import {Modal} from '@/components/Modal';
 import {Pressable} from '@/components/Pressable';
 import {Text} from '@/components/Text';
 import {useTranslation} from '@/hooks/useTranslation';
+import {getLocale} from '@/locales';
 import {theme} from '@/theme';
 import {clampDate, displayDay, formatDay, parseDay} from '@/utils/date';
 import {styles} from './style';
@@ -20,6 +21,7 @@ type Props = {
 
 export function DateSelectField({label, value, onChange, minimumDate, maximumDate}: Props) {
     const t = useTranslation();
+    const pickerLocale = getLocale() === 'tr' ? 'tr-TR' : 'en-US';
 
     const [visible, setVisible] = useState(false);
     const [draftDate, setDraftDate] = useState(() => (value ? parseDay(value) : new Date()));
@@ -73,9 +75,11 @@ export function DateSelectField({label, value, onChange, minimumDate, maximumDat
                                 </Text>
                             </Pressable>
                             <DateTimePicker
+                                key={pickerLocale}
                                 value={draftDate}
                                 mode="date"
                                 display="spinner"
+                                locale={pickerLocale}
                                 minimumDate={minimumDate}
                                 maximumDate={maximumDate}
                                 onChange={(_, selected) => {
